@@ -18,7 +18,7 @@ export default function SyncButton({ variant = "icon" }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="w-full flex items-center gap-3 h-11 px-3 rounded-xl text-left text-sm text-ink-2 hover:text-ink hover:bg-white/[0.05] transition-colors"
+          className="w-full flex items-center gap-3 h-11 px-3 rounded-xl text-left text-sm text-ink-2 hover:text-ink hover:bg-ink/[0.05] transition-colors"
         >
           <span className="relative">
             <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -45,12 +45,12 @@ export default function SyncButton({ variant = "icon" }) {
           aria-label={`Sync settings (${s.label})`}
           title={s.label}
           onClick={() => setOpen(true)}
-          className="relative grid place-items-center w-10 h-10 rounded-xl border border-edge bg-abyss/60 text-ink-2 hover:text-ink hover:bg-white/[0.05] transition-colors"
+          className="relative grid place-items-center w-10 h-10 rounded-xl border-2 border-edge bg-white text-ink-2 hover:text-ink toon-btn"
         >
           <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
           {status !== "off" && (
             <span
-              className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-void ${status === "syncing" ? "animate-pulse" : ""}`}
+              className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-panel ${status === "syncing" ? "animate-pulse" : ""}`}
               style={{ background: s.color }}
             />
           )}

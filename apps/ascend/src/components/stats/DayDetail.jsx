@@ -40,7 +40,7 @@ export default function DayDetail({ dayKey, completions, dailyTasks, today, firs
 
   const isToday = dayKey === today;
   const navBtn =
-    "grid place-items-center w-9 h-9 rounded-lg border border-edge text-ink-2 hover:text-ink hover:bg-white/[0.05] disabled:opacity-30 disabled:pointer-events-none transition-colors";
+    "grid place-items-center w-9 h-9 rounded-lg border-2 border-edge text-ink-2 hover:text-ink hover:bg-ink/[0.05] disabled:opacity-30 disabled:pointer-events-none transition-colors";
 
   return (
     <Panel flat className="p-4 sm:p-5" aria-labelledby="day-title">
@@ -89,11 +89,11 @@ export default function DayDetail({ dayKey, completions, dailyTasks, today, firs
                   type="button"
                   onClick={() => open(r.categoryId, r.id)}
                   disabled={!r.categoryId}
-                  className="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-white/[0.04] transition-colors"
+                  className="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-ink/[0.04] transition-colors"
                 >
                   <span
                     className={`grid place-items-center w-5 h-5 rounded-md shrink-0 ${
-                      r.done ? "bg-[#3987e5] text-void" : "border border-edge-hi text-ink-3"
+                      r.done ? "bg-[#5b6cff] text-ink" : "border-2 border-edge-hi text-ink-3"
                     }`}
                   >
                     {r.done ? (
@@ -117,7 +117,7 @@ export default function DayDetail({ dayKey, completions, dailyTasks, today, firs
           Quests cleared
         </p>
         {quests.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-edge px-3.5 py-3 text-sm text-ink-3">
+          <p className="rounded-xl border-2 border-dashed border-edge px-3.5 py-3 text-sm text-ink-3">
             No one-time quests cleared {isToday ? "yet today" : "this day"}.
           </p>
         ) : (
@@ -127,9 +127,9 @@ export default function DayDetail({ dayKey, completions, dailyTasks, today, firs
                 <button
                   type="button"
                   onClick={() => open(q.categoryId, q.id)}
-                  className="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-white/[0.04] transition-colors"
+                  className="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-ink/[0.04] transition-colors"
                 >
-                  <Trophy className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                  <Trophy className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
                   <span className="text-sm text-ink truncate">{q.name}</span>
                   <PathTag categoryId={q.categoryId} />
                 </button>

@@ -29,7 +29,7 @@ export function DeadlineCountdown({ className = "" }) {
     <div className={className}>
       <p className="sys-title text-[11px]">{t.done ? "Deadline reached" : `Until ${DEADLINE_LABEL}`}</p>
       <div className="mt-1.5 flex items-baseline gap-2">
-        <span className="font-display text-4xl font-bold text-white tabular leading-none">{t.days}</span>
+        <span className="font-display text-4xl font-bold text-ink tabular leading-none">{t.days}</span>
         <span className="font-display text-sm font-semibold uppercase tracking-[0.14em] text-ink-2">days</span>
       </div>
       <p className="mt-1.5 font-mono text-sm text-ink-3 tabular" aria-label="hours, minutes and seconds">

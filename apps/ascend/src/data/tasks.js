@@ -22,7 +22,7 @@ export const CATEGORIES = [
     id: "religion",
     name: "Spirituality",
     icon: "✨",
-    accent: "#fbbf24",
+    accent: "#ffbe0b",
     tagline: "Forge the spirit",
     tasks: [
       { id: "rel_morning_prayer", type: "check", daily: true, name: "Morning prayer streak" },
@@ -85,7 +85,7 @@ export const CATEGORIES = [
     id: "money",
     name: "Money",
     icon: "💰",
-    accent: "#34d399",
+    accent: "#2ec27e",
     tagline: "Build the empire",
     tasks: [
       { id: "mon_forge_500", type: "check", name: "ForgeKs" },
@@ -138,7 +138,7 @@ export const CATEGORIES = [
     id: "mind",
     name: "Mind",
     icon: "🧠",
-    accent: "#a78bfa",
+    accent: "#9b5cff",
     tagline: "Sharpen the blade",
     tasks: [
       { id: "min_meditation", type: "check", daily: true, name: "Meditate" },
@@ -291,7 +291,7 @@ export const CATEGORIES = [
     id: "body",
     name: "Body",
     icon: "⚔️",
-    accent: "#f87171",
+    accent: "#ff5a5f",
     tagline: "Temper the vessel",
     tasks: [
       { id: "bod_gym", type: "check", daily: true, name: "Gym 6x per week consistently" },
@@ -340,7 +340,7 @@ export const CATEGORIES = [
     id: "wishlist",
     name: "Wishlist",
     icon: "🛒",
-    accent: "#38bdf8",
+    accent: "#3aa8ff",
     tagline: "Claim the rewards",
     tasks: [
       { id: "wish_car", type: "check", name: "Car" },

@@ -1,34 +1,34 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Chakra Petch", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", monospace;
-  --font-brand: "Orbitron Variable", "Chakra Petch", ui-sans-serif, sans-serif;
+  --font-sans: "Nunito Variable", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fredoka Variable", "Nunito Variable", ui-rounded, system-ui, sans-serif;
+  --font-mono: "Fredoka Variable", ui-rounded, system-ui, sans-serif;
+  --font-brand: "Luckiest Guy", "Fredoka Variable", ui-rounded, sans-serif;
 
-  /* Surfaces, darkest to lightest */
-  --color-void: #04060d;
-  --color-abyss: #070b16;
-  --color-panel: #0b1122;
-  --color-panel-hi: #111a33;
-  --color-edge: #1b2748;
-  --color-edge-hi: #2a3a66;
+  /* Cartoon surfaces: warm paper page, white cards, inky outlines */
+  --color-void: #fff4dc;
+  --color-abyss: #fffaf0;
+  --color-panel: #ffffff;
+  --color-panel-hi: #fff0c9;
+  --color-edge: #2a2250;
+  --color-edge-hi: #2a2250;
 
   /* Text */
-  --color-ink: #e8eeff;
-  --color-ink-2: #a9b6d6;
-  --color-ink-3: #7584a8;
+  --color-ink: #231c45;
+  --color-ink-2: #4b4472;
+  --color-ink-3: #6c6590;
 
-  /* The System's own color */
-  --color-system: #4da3ff;
-  --color-system-hi: #8cc6ff;
+  /* The app's own color */
+  --color-system: #5b6cff;
+  --color-system-hi: #3a47d6;
 
   /* Path accents */
-  --color-religion: #fbbf24;
-  --color-money: #34d399;
-  --color-mind: #a78bfa;
-  --color-body: #f87171;
-  --color-wishlist: #38bdf8;
+  --color-religion: #ffbe0b;
+  --color-money: #2ec27e;
+  --color-mind: #9b5cff;
+  --color-body: #ff5a5f;
+  --color-wishlist: #3aa8ff;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -36,28 +36,38 @@
   /* animate-* utilities (so responsive variants like sm:animate-pop work) */
   /* "backwards" fill: no transform lingers after the entrance, which would
      otherwise trap position:fixed descendants. */
-  --animate-rise: rise 0.5s var(--ease-out-expo) backwards;
+  --animate-rise: rise 0.55s var(--ease-spring) backwards;
   --animate-fade: fade-in 0.25s ease-out backwards;
-  --animate-pop: pop-in 0.28s var(--ease-out-expo) backwards;
-  --animate-sheet: sheet-up 0.36s var(--ease-out-expo) backwards;
-  --animate-drop: drop-in 0.5s var(--ease-out-expo) backwards;
+  --animate-pop: pop-in 0.32s var(--ease-spring) backwards;
+  --animate-sheet: sheet-up 0.4s var(--ease-spring) backwards;
+  --animate-drop: drop-in 0.55s var(--ease-spring) backwards;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --accent: var(--color-system);
-  --nav-h: 64px;
+  --nav-h: 68px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --toon-line: var(--color-edge);
 
-  /* Chart roles (validated against the panel surface): one series hue and a
-     one-hue sequential ramp, dark-anchored so more activity reads brighter. */
-  --viz-series-1: #3987e5;
-  --viz-track: rgba(57, 135, 229, 0.14);
-  --viz-empty: rgba(148, 170, 230, 0.08);
-  --viz-seq-1: #184f95;
-  --viz-seq-2: #256abf;
-  --viz-seq-3: #3987e5;
-  --viz-seq-4: #86b6ef;
+  /* Chart roles: one series hue and a one-hue sequential ramp on white, so
+     more activity reads darker. */
+  --viz-series-1: #5b6cff;
+  --viz-track: rgba(91, 108, 255, 0.16);
+  --viz-empty: rgba(42, 34, 80, 0.07);
+  --viz-seq-1: #c9ceff;
+  --viz-seq-2: #959fff;
+  --viz-seq-3: #5b6cff;
+  --viz-seq-4: #3240c9;
+}
+
+/* Text-safe shade of whatever accent an element inherits (accents are bright
+   fills; as text on white they need darkening). Declared on every element so
+   it follows a locally overridden --accent. */
+*,
+::before,
+::after {
+  --accent-ink: color-mix(in oklab, var(--accent) 62%, #1b1538);
 }
 
 @layer base {
@@ -100,14 +110,14 @@
     background-color: var(--color-void);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
+    font-weight: 500;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
-  /* Ambient backdrop: deep void with faint System-blue aurora + grid. Fixed
-     layers so scrolling content glides over them. */
+  /* Playful backdrop: paper with a polka-dot print and a few soft color
+     blobs. Fixed layers so content glides over them. */
   body::before,
   body::after {
     content: "";
@@ -118,17 +128,15 @@
   }
   body::before {
     background:
-      radial-gradient(60rem 36rem at 12% -8%, rgba(77, 163, 255, 0.14), transparent 60%),
-      radial-gradient(48rem 30rem at 92% -4%, rgba(139, 92, 246, 0.12), transparent 60%),
-      radial-gradient(40rem 40rem at 50% 120%, rgba(34, 211, 238, 0.06), transparent 60%),
-      linear-gradient(180deg, #04060d 0%, #060914 100%);
+      radial-gradient(34rem 24rem at 8% -6%, rgba(255, 190, 11, 0.28), transparent 65%),
+      radial-gradient(30rem 22rem at 96% 4%, rgba(155, 92, 255, 0.2), transparent 65%),
+      radial-gradient(36rem 26rem at 70% 110%, rgba(58, 168, 255, 0.2), transparent 65%),
+      radial-gradient(26rem 20rem at 0% 100%, rgba(255, 90, 95, 0.14), transparent 65%),
+      #fff4dc;
   }
   body::after {
-    background-image:
-      linear-gradient(rgba(120, 160, 255, 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(120, 160, 255, 0.04) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 85%);
+    background-image: radial-gradient(rgba(42, 34, 80, 0.09) 1.6px, transparent 1.8px);
+    background-size: 26px 26px;
   }
 
   #root {
@@ -140,105 +148,145 @@
   }
 
   ::selection {
-    background: rgba(77, 163, 255, 0.35);
-    color: white;
+    background: rgba(255, 190, 11, 0.55);
+    color: #231c45;
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 3px solid var(--color-edge);
     outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    border-width: 2px;
   }
 }
 
 @layer components {
-  /* ── SYSTEM WINDOW ──
-     The signature surface: translucent navy glass, a faint luminous top edge
-     and a hairline border tinted by --accent. */
+  /* ── CARTOON CARD ──
+     The signature surface: a white card with a thick ink outline, a hard
+     offset shadow and a wash of the accent color across the top. */
   .sys-panel {
     position: relative;
-    border-radius: 18px;
-    border: 1px solid color-mix(in oklab, var(--accent) 20%, var(--color-edge));
+    border-radius: 24px;
+    border: 3px solid var(--toon-line);
     background:
-      linear-gradient(180deg, color-mix(in oklab, var(--accent) 7%, transparent), transparent 42%),
-      linear-gradient(180deg, rgba(14, 21, 42, 0.78), rgba(8, 12, 26, 0.82));
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.05),
-      0 30px 60px -40px color-mix(in oklab, var(--accent) 55%, transparent),
-      0 10px 30px -18px rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(16px) saturate(130%);
-    -webkit-backdrop-filter: blur(16px) saturate(130%);
+      linear-gradient(180deg, color-mix(in oklab, var(--accent) 16%, white) 0, white 110px),
+      white;
+    box-shadow: 6px 6px 0 var(--toon-line);
   }
   .sys-panel--flat {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    background: linear-gradient(180deg, rgba(14, 21, 42, 0.6), rgba(9, 13, 27, 0.66));
+    box-shadow: 4px 4px 0 var(--toon-line);
+    background: white;
   }
-  /* Glowing hairline along the top edge */
+  /* A strip of accent "tape" on the top edge */
   .sys-edge::before {
     content: "";
     position: absolute;
-    left: 18px;
-    right: 18px;
-    top: -1px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--accent) 85%, white 10%), transparent);
-    opacity: 0.8;
+    left: 26px;
+    top: -9px;
+    width: 64px;
+    height: 16px;
+    border-radius: 6px;
+    border: 2.5px solid var(--toon-line);
+    background: var(--accent);
+    transform: rotate(-4deg);
     pointer-events: none;
   }
-  /* HUD corner brackets (top-left + bottom-right): a full rounded border,
-     masked so only the two corners show — they follow the radius exactly. */
+  /* A star sticker on the corner of highlighted cards */
   .sys-brackets::after {
-    content: "";
+    content: "★";
     position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    border: 2px solid color-mix(in oklab, var(--accent) 85%, white 10%);
+    right: -12px;
+    top: -14px;
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--toon-line);
+    border-radius: 999px;
+    border: 3px solid var(--toon-line);
+    background: #ffd43b;
+    box-shadow: 2px 2px 0 var(--toon-line);
+    transform: rotate(12deg);
     pointer-events: none;
-    opacity: 0.85;
-    -webkit-mask:
-      linear-gradient(#000 0 0) top left / 28px 28px no-repeat,
-      linear-gradient(#000 0 0) bottom right / 28px 28px no-repeat;
-    mask:
-      linear-gradient(#000 0 0) top left / 28px 28px no-repeat,
-      linear-gradient(#000 0 0) bottom right / 28px 28px no-repeat;
+    animation: sticker 3.2s ease-in-out infinite;
   }
 
-  /* Small uppercase "window title" label */
+  /* Small "window title" label */
   .sys-title {
     font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 12px;
-    letter-spacing: 0.16em;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--color-ink-2);
   }
 
+  /* Big cartoon text: a hard offset shadow in the accent color */
   .text-glow {
-    text-shadow: 0 0 18px color-mix(in oklab, var(--accent) 60%, transparent);
+    text-shadow: 3px 3px 0 color-mix(in oklab, var(--accent) 55%, transparent);
   }
 
   .tabular {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Thin custom scrollbars */
+  /* Chunky pressable button: outline + hard shadow that squishes on press */
+  .toon-btn {
+    border: 2.5px solid var(--toon-line) !important;
+    box-shadow: 3px 3px 0 var(--toon-line);
+    transition: transform 0.12s var(--ease-spring), box-shadow 0.12s ease, filter 0.15s ease;
+  }
+  .toon-btn:not(:disabled):hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--toon-line);
+  }
+  .toon-btn:not(:disabled):active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--toon-line);
+  }
+  .toon-btn:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+  }
+  /* Outlined chip / icon tile */
+  .toon-chip {
+    box-shadow: inset 0 0 0 2px var(--toon-line);
+  }
+  /* Card that lifts on hover (rows, tiles) */
+  .toon-card {
+    box-shadow: 3px 3px 0 var(--toon-line);
+    transition: transform 0.15s var(--ease-spring), box-shadow 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .toon-card:hover {
+    transform: translate(-1px, -2px);
+    box-shadow: 4px 5px 0 var(--toon-line);
+  }
+
+  /* Rounded cartoon scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-edge-hi) transparent;
+    scrollbar-color: #2a2250 transparent;
   }
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 12px;
+    height: 12px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-edge);
-    border-radius: 8px;
-    border: 2px solid var(--color-void);
+    background: #ffbe0b;
+    border-radius: 999px;
+    border: 3px solid #2a2250;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-edge-hi);
+    background: #ffd43b;
   }
 
   .no-scrollbar {
@@ -250,15 +298,17 @@
 
   .glow-pulse { animation: glow-pulse 2.8s ease-in-out infinite; }
   .animate-flame { animation: flame 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+  .animate-wiggle { animation: wiggle 2.6s ease-in-out infinite; }
+  .animate-bob { animation: bob 3s ease-in-out infinite; }
 
   /* Staggered entrance for lists: set --i on each child */
   .stagger > * {
-    animation: rise 0.5s var(--ease-out-expo) backwards;
+    animation: rise 0.5s var(--ease-spring) backwards;
     animation-delay: calc(var(--i, 0) * 45ms);
   }
 
   .shimmer-text {
-    background: linear-gradient(90deg, #8cc6ff 0%, #ffffff 25%, #8cc6ff 50%, #ffffff 75%, #8cc6ff 100%);
+    background: linear-gradient(90deg, #5b6cff 0%, #ff5a5f 25%, #ffbe0b 50%, #2ec27e 75%, #5b6cff 100%);
     background-size: 200% 100%;
     -webkit-background-clip: text;
     background-clip: text;
@@ -268,58 +318,59 @@
 
   /* Checkbox check-mark draw-in */
   .check-anim {
-    animation: check-pop 0.36s var(--ease-spring) both;
+    animation: check-pop 0.4s var(--ease-spring) both;
   }
   .check-anim path {
     stroke-dasharray: 22;
     animation: check-draw 0.3s 0.06s ease-out both;
   }
 
-  /* Celebration particles (positioned by JS) */
+  /* Celebration confetti (positioned by JS) */
   .fx-particle {
     position: fixed;
-    width: var(--s, 6px);
-    height: var(--s, 6px);
-    border-radius: 2px;
+    width: var(--s, 8px);
+    height: var(--s, 8px);
+    border-radius: 3px;
     background: var(--c);
-    box-shadow: 0 0 10px var(--c);
+    border: 2px solid #2a2250;
     pointer-events: none;
-    animation: particle 0.7s var(--ease-out-expo) forwards;
+    animation: particle 0.75s var(--ease-out-expo) forwards;
   }
   .fx-ring {
     position: fixed;
     width: 36px;
     height: 36px;
     margin: -18px 0 0 -18px;
-    border-radius: 12px;
-    border: 2px solid var(--c);
+    border-radius: 999px;
+    border: 3px solid var(--c);
     pointer-events: none;
     animation: ring-burst 0.55s var(--ease-out-expo) forwards;
   }
   .fx-xp {
     position: fixed;
     pointer-events: none;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 15px;
+    font-family: var(--font-brand);
+    font-size: 20px;
     letter-spacing: 0.04em;
     white-space: nowrap;
     color: var(--c);
-    text-shadow: 0 0 12px var(--c), 0 1px 0 rgba(0, 0, 0, 0.6);
-    animation: xp-float 1.1s var(--ease-out-expo) forwards;
+    -webkit-text-stroke: 1.5px #2a2250;
+    paint-order: stroke fill;
+    text-shadow: 2px 2px 0 #2a2250;
+    animation: xp-float 1.1s var(--ease-spring) forwards;
   }
 
-  /* Highlight a task when arriving from a deep link. Pulses a colored ring +
-     glow for ~2.5s. The color comes from --hl (set inline to the path accent). */
+  /* Highlight a task when arriving from a deep link. Pulses a colored ring for
+     ~2.5s. The color comes from --hl (set inline to the path accent). */
   @keyframes task-highlight {
-    0% { box-shadow: 0 0 0 0 var(--hl, #4da3ff), 0 0 0 0 transparent; }
-    12% { box-shadow: 0 0 0 2px var(--hl, #4da3ff), 0 0 26px 2px var(--hl, #4da3ff); }
-    85% { box-shadow: 0 0 0 2px var(--hl, #4da3ff), 0 0 22px 1px var(--hl, #4da3ff); }
-    100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
+    0% { box-shadow: 0 0 0 0 var(--hl, #5b6cff); }
+    12% { box-shadow: 0 0 0 5px var(--hl, #5b6cff); }
+    85% { box-shadow: 0 0 0 5px var(--hl, #5b6cff); }
+    100% { box-shadow: 0 0 0 0 transparent; }
   }
   .task-highlight {
     animation: task-highlight 2.5s var(--ease-out-expo) both;
-    border-radius: 14px;
+    border-radius: 18px;
   }
 }
 
@@ -333,7 +384,7 @@
   to { opacity: 1; }
 }
 @keyframes pop-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  from { opacity: 0; transform: translateY(10px) scale(0.92); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes drop-in {
@@ -391,6 +442,18 @@
 }
 @keyframes bar-fill {
   from { transform: scaleX(0); }
+}
+@keyframes sticker {
+  0%, 100% { transform: rotate(12deg); }
+  50% { transform: rotate(-6deg) scale(1.06); }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 @keyframes level-in {
   0% { opacity: 0; transform: scale(0.85); letter-spacing: 0.5em; filter: blur(6px); }

@@ -19,7 +19,7 @@ export default function FxProvider({ children }) {
   const game = useGame();
   const layerRef = useRef(null);
 
-  const burst = useCallback((anchor, { color = "#4da3ff", text, big = false } = {}) => {
+  const burst = useCallback((anchor, { color = "#5b6cff", text, big = false } = {}) => {
     const layer = layerRef.current;
     if (!layer || !anchor) return;
     const r = anchor.getBoundingClientRect();

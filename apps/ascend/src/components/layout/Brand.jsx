@@ -1,23 +1,16 @@
 import { Link } from "react-router-dom";
 
-// The "AD" mark + Ascend! wordmark.
+// The cartoon "A!" badge + Ascend! wordmark.
 export default function Brand({ compact = false }) {
   return (
     <Link to="/" className="flex items-center gap-2.5 shrink-0 group" aria-label="Ascend! — home">
-      <span className="relative grid place-items-center w-9 h-9 rounded-[11px] border border-white/10 bg-[#0a0a12] shrink-0">
-        <span
-          className="font-brand font-black italic text-[15px] leading-none bg-gradient-to-br from-[#00e5ff] to-[#8b5cf6] bg-clip-text text-transparent"
-          aria-hidden="true"
-        >
-          AD
+      <span className="relative grid place-items-center w-10 h-10 rounded-[14px] border-[3px] border-edge bg-[#ffbe0b] shadow-[3px_3px_0_#2a2250] shrink-0 -rotate-6 group-hover:rotate-6 transition-transform duration-300">
+        <span className="font-brand text-[19px] leading-none text-ink translate-y-[2px]" aria-hidden="true">
+          A!
         </span>
-        <span
-          className="absolute inset-0 rounded-[11px] glow-pulse shadow-[0_0_18px_rgba(0,229,255,0.35)]"
-          aria-hidden="true"
-        />
       </span>
       {!compact && (
-        <span className="font-brand font-black uppercase italic tracking-[0.06em] text-[17px] text-white leading-none whitespace-nowrap group-hover:text-system-hi transition-colors">
+        <span className="font-brand uppercase tracking-[0.04em] text-[22px] text-ink leading-none whitespace-nowrap translate-y-[2px] [text-shadow:2px_2px_0_#ffbe0b] group-hover:[text-shadow:2px_2px_0_#9b5cff] transition-[text-shadow]">
           Ascend!
         </span>
       )}

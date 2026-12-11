@@ -10,6 +10,7 @@ import BottomNav from "./components/layout/BottomNav";
 import HomePage from "./pages/HomePage";
 import CategoryPage from "./pages/CategoryPage";
 import StatsPage from "./pages/StatsPage";
+import PlannerPage from "./pages/PlannerPage";
 
 // Jump back to the top whenever the route changes (the router otherwise keeps
 // the previous scroll position).
@@ -35,6 +36,7 @@ export default function SoloLevel() {
                 <Routes>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/stats" element={<StatsPage />} />
+                  <Route path="/planner" element={<PlannerPage />} />
                   <Route path="/:id" element={<CategoryPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>

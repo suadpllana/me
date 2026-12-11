@@ -8,13 +8,13 @@ export default function CheckMark({ state = "off", size = 22, className = "" }) 
   return (
     <span
       aria-hidden="true"
-      className={`relative shrink-0 grid place-items-center rounded-[7px] border-2 transition-[background-color,border-color,box-shadow] duration-200 ${className}`}
+      className={`relative shrink-0 grid place-items-center rounded-[8px] border-[2.5px] transition-[background-color,border-color,box-shadow] duration-200 ${className}`}
       style={{
         width: size,
         height: size,
-        borderColor: on ? "var(--accent)" : muted ? "rgba(120,135,170,0.6)" : "rgba(170,190,240,0.3)",
-        background: on ? "var(--accent)" : muted ? "rgba(100,116,139,0.35)" : "rgba(255,255,255,0.02)",
-        boxShadow: on ? "0 0 14px color-mix(in oklab, var(--accent) 55%, transparent)" : "none",
+        borderColor: muted ? "rgba(42,34,80,0.45)" : "#2a2250",
+        background: on ? "var(--accent)" : muted ? "rgba(42,34,80,0.12)" : "#fff",
+        boxShadow: on ? "2px 2px 0 #2a2250" : "inset 0 -3px 0 rgba(42,34,80,0.08)",
       }}
     >
       {(on || muted) && (
@@ -22,7 +22,7 @@ export default function CheckMark({ state = "off", size = 22, className = "" }) 
           viewBox="0 0 24 24"
           className="w-[70%] h-[70%] check-anim"
           fill="none"
-          stroke={muted ? "rgba(203,213,225,0.9)" : "#04060d"}
+          stroke={muted ? "rgba(42,34,80,0.55)" : "#2a2250"}
           strokeWidth="3.5"
           strokeLinecap="round"
           strokeLinejoin="round"

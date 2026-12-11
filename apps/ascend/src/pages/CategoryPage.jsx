@@ -25,7 +25,7 @@ export default function CategoryRoute() {
 
 function Stat({ label, value, sub }) {
   return (
-    <div className="rounded-xl border border-edge/80 bg-abyss/50 px-3 py-2.5 min-w-0">
+    <div className="rounded-xl border-2 border-edge/80 bg-abyss/50 px-3 py-2.5 min-w-0">
       <p className="sys-title text-[10px] text-ink-3 truncate">{label}</p>
       <p className="mt-1 font-display text-lg font-bold text-ink tabular leading-none truncate">
         {value}
@@ -48,7 +48,7 @@ function Section({ icon, title, right, children, id }) {
 
 function EmptyNote({ children }) {
   return (
-    <p className="rounded-2xl border border-dashed border-edge bg-panel/30 px-4 py-5 text-sm text-ink-3 text-center">
+    <p className="rounded-2xl border-2 border-dashed border-edge bg-panel/30 px-4 py-5 text-sm text-ink-3 text-center">
       {children}
     </p>
   );
@@ -152,7 +152,7 @@ function CategoryPage({ id }) {
         onTogglePin={() => togglePin(task.id)}
         onDelete={() => {
           deleteTask(id, task.id, customIds.has(task.id));
-          toast({ message: `Deleted “${task.name}”`, accent: "#94a3b8" });
+          toast({ message: `Deleted “${task.name}”`, accent: "#8b86a8" });
         }}
         onEdit={(changes) => {
           editTask(id, task.id, customIds.has(task.id), changes, changes.type !== task.type);
@@ -193,7 +193,7 @@ function CategoryPage({ id }) {
           <Glow color={accent} opacity={0.18} className="-top-24 -right-12 w-72 h-72" />
         </div>
         <div className="relative flex items-center gap-4">
-          <span className="grid place-items-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-(--accent)/12 text-(--accent) shrink-0 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_40%,transparent),0_0_32px_-8px_var(--accent)]">
+          <span className="grid place-items-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-(--accent) text-ink toon-chip shrink-0 toon-chip">
             <PathIcon id={id} className="w-7 h-7 sm:w-8 sm:h-8" />
           </span>
           <div className="min-w-0 flex-1">
@@ -201,13 +201,13 @@ function CategoryPage({ id }) {
               <span className="hidden sm:inline">Trains {path.attribute.name} · </span>
               {path.attribute.short} {path.stat}
             </p>
-            <h1 className="mt-0.5 font-display text-3xl sm:text-4xl font-bold text-(--accent) text-glow leading-none">
+            <h1 className="mt-0.5 font-display text-3xl sm:text-4xl font-bold text-(--accent-ink) text-glow leading-none">
               {category.name}
             </h1>
             <p className="mt-1.5 text-sm text-ink-2 truncate">{category.tagline}</p>
           </div>
           <ProgressRing value={path.journey.pct / 100} size={76} stroke={7} label={`${category.name} ${path.journey.pct}% complete`}>
-            <span className="font-display text-lg font-bold text-white tabular">{path.journey.pct}%</span>
+            <span className="font-display text-lg font-bold text-ink tabular">{path.journey.pct}%</span>
           </ProgressRing>
         </div>
         <div className="relative mt-5 grid grid-cols-3 gap-2">
@@ -234,14 +234,14 @@ function CategoryPage({ id }) {
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
               placeholder="Search quests & items…"
               aria-label={`Search ${category.name} quests`}
-              className="w-full h-11 rounded-xl border border-edge bg-panel/60 pl-10 pr-10 text-sm text-ink placeholder:text-ink-3/80 focus:outline-none focus:border-(--accent)/60 transition-colors [&::-webkit-search-cancel-button]:hidden"
+              className="w-full h-11 rounded-xl border-2 border-edge bg-panel/60 pl-10 pr-10 text-sm text-ink placeholder:text-ink-3/80 focus:outline-none focus:border-(--accent)/60 transition-colors [&::-webkit-search-cancel-button]:hidden"
             />
             {searching && (
               <button
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setQuery("")}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-lg text-ink-3 hover:text-ink hover:bg-white/[0.06] transition-colors"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-lg text-ink-3 hover:text-ink hover:bg-ink/[0.06] transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -250,7 +250,7 @@ function CategoryPage({ id }) {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="shrink-0 inline-flex items-center gap-2 h-11 px-4 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-void shadow-[0_0_22px_-4px_var(--accent)] hover:brightness-110 transition"
+            className="shrink-0 inline-flex items-center gap-2 h-11 px-4 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-ink toon-btn hover:brightness-110 transition"
             title="New quest (N)"
           >
             <Plus className="w-4 h-4" strokeWidth={2.75} aria-hidden="true" />

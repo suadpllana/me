@@ -64,7 +64,7 @@ export default function ToastProvider({ children }) {
 
 function ToastCard({ toast, onDismiss }) {
   const error = toast.tone === "error";
-  const accent = error ? "#f87171" : toast.accent ?? "#4da3ff";
+  const accent = error ? "#ff5a5f" : toast.accent ?? "#5b6cff";
   const Icon = toast.icon ?? (error ? CircleAlert : CircleCheck);
 
   return (
@@ -73,19 +73,19 @@ function ToastCard({ toast, onDismiss }) {
       className="pointer-events-auto w-full max-w-sm sys-panel sys-edge rounded-2xl bg-panel/90 flex items-center gap-3 pl-3 pr-2 py-2.5 animate-pop"
       style={{ "--accent": accent }}
     >
-      <div className="shrink-0 grid place-items-center w-9 h-9 rounded-xl bg-(--accent)/15 text-(--accent)">
+      <div className="shrink-0 grid place-items-center w-9 h-9 rounded-xl bg-(--accent)/15 text-(--accent-ink)">
         <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
         {toast.title && (
-          <p className="font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-(--accent) leading-none mb-1">
+          <p className="font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-(--accent-ink) leading-none mb-1">
             {toast.title}
           </p>
         )}
         <p className="text-sm font-medium text-ink leading-snug line-clamp-2">{toast.message}</p>
       </div>
       {toast.xp > 0 && (
-        <span className="shrink-0 font-display text-sm font-bold text-(--accent) tabular">+{toast.xp} XP</span>
+        <span className="shrink-0 font-display text-sm font-bold text-(--accent-ink) tabular">+{toast.xp} XP</span>
       )}
       {toast.action ? (
         <button
@@ -94,7 +94,7 @@ function ToastCard({ toast, onDismiss }) {
             toast.action.onClick();
             onDismiss();
           }}
-          className="shrink-0 h-9 px-3 rounded-lg font-display text-sm font-semibold text-ink hover:bg-white/[0.08] border border-edge-hi/60 transition-colors"
+          className="shrink-0 h-9 px-3 rounded-lg font-display text-sm font-semibold text-ink hover:bg-ink/[0.08] border-2 border-edge-hi/60 transition-colors"
         >
           {toast.action.label}
         </button>
@@ -103,7 +103,7 @@ function ToastCard({ toast, onDismiss }) {
           type="button"
           aria-label="Dismiss"
           onClick={onDismiss}
-          className="shrink-0 grid place-items-center w-8 h-8 rounded-lg text-ink-3 hover:text-ink hover:bg-white/[0.06] transition-colors"
+          className="shrink-0 grid place-items-center w-8 h-8 rounded-lg text-ink-3 hover:text-ink hover:bg-ink/[0.06] transition-colors"
         >
           <X className="w-4 h-4" />
         </button>

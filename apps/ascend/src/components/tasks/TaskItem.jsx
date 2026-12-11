@@ -69,20 +69,20 @@ function Meta({ task, streak, noProfit, path, done, showDaily }) {
   return (
     <span className="mt-1 flex flex-wrap items-center gap-1.5">
       {path && (
-        <Chip className="text-(--accent) bg-(--accent)/10">
+        <Chip className="text-(--accent-ink) bg-(--accent)/10">
           <PathIcon id={path.id} className="w-3 h-3" />
           {path.name}
         </Chip>
       )}
       {dailyChip && (
-        <Chip className="text-(--accent)/90 bg-(--accent)/10" title="Resets every midnight">
+        <Chip className="text-(--accent-ink)/90 bg-(--accent)/10" title="Resets every midnight">
           <Repeat className="w-3 h-3" aria-hidden="true" />
           Daily
         </Chip>
       )}
       {showStreak && (
         <Chip
-          className={done ? "text-orange-300 bg-orange-400/12" : "text-orange-300/80 bg-orange-400/8"}
+          className={done ? "text-orange-600 bg-orange-400/12" : "text-orange-600/80 bg-orange-400/8"}
           title={`${streak}-day streak`}
         >
           <Flame className={`w-3 h-3 ${done && streak >= 3 ? "animate-flame" : ""}`} aria-hidden="true" />
@@ -90,7 +90,7 @@ function Meta({ task, streak, noProfit, path, done, showDaily }) {
         </Chip>
       )}
       {noProfit && (
-        <Chip className="text-slate-300 bg-slate-500/15" title="Cleared, but no profit made">
+        <Chip className="text-slate-600 bg-slate-500/15" title="Cleared, but no profit made">
           <Ban className="w-3 h-3" aria-hidden="true" />
           No profit
         </Chip>
@@ -180,26 +180,23 @@ export default function TaskItem({
   return (
     <div
       style={{ "--accent": accent }}
-      className={`group rounded-2xl border transition-colors duration-200 ${
+      className={`group rounded-2xl border-[2.5px] border-edge toon-card ${
         isChecklist
-          ? `relative overflow-hidden bg-gradient-to-r from-(--accent)/[0.07] via-panel/55 to-panel/55 ${
-              done ? "border-(--accent)/35" : "border-(--accent)/20 hover:border-(--accent)/40"
-            }`
+          ? `relative overflow-hidden ${done ? "bg-(--accent)/15" : "bg-gradient-to-r from-(--accent)/[0.14] via-white to-white"}`
           : done
           ? noProfit
-            ? "border-edge/70 bg-panel/35"
-            : "border-(--accent)/25 bg-(--accent)/[0.04]"
-          : "border-edge bg-panel/55 hover:border-edge-hi"
+            ? "bg-[#f3efe6]"
+            : "bg-(--accent)/15"
+          : "bg-white"
       }`}
     >
       {isChecklist && (
         <span
           aria-hidden="true"
-          className="absolute left-0 inset-y-0 w-[3px] bg-(--accent) shadow-[0_0_12px_var(--accent)]"
-          style={{ opacity: done ? 0.9 : 0.55 }}
+          className="absolute left-0 inset-y-0 w-[6px] bg-(--accent) border-r-2 border-edge"
         />
       )}
-      <div className="flex items-center gap-1 pl-3 pr-1.5">
+      <div className={`flex items-center gap-1 pr-1.5 ${isChecklist ? "pl-4" : "pl-3"}`}>
         <button
           type="button"
           onClick={isChecklist ? () => setOpen((o) => !o) : toggleCheck}
@@ -213,9 +210,9 @@ export default function TaskItem({
             {isChecklist ? (
               <ProgressRing value={goal ? count / goal : 0} size={34} stroke={3.5} glow={done}>
                 {done ? (
-                  <Check className="w-4 h-4 text-(--accent)" strokeWidth={3} aria-hidden="true" />
+                  <Check className="w-4 h-4 text-(--accent-ink)" strokeWidth={3} aria-hidden="true" />
                 ) : (
-                  <ListChecks className="w-4 h-4 text-(--accent)/80" aria-hidden="true" />
+                  <ListChecks className="w-4 h-4 text-(--accent-ink)/80" aria-hidden="true" />
                 )}
               </ProgressRing>
             ) : (
@@ -241,12 +238,12 @@ export default function TaskItem({
           </span>
           {isChecklist && (
             <span
-              className={`shrink-0 flex items-center gap-1 h-8 pl-2.5 pr-1.5 rounded-full border transition-colors ${
-                expanded ? "border-(--accent)/50 bg-(--accent)/15" : "border-(--accent)/25 bg-(--accent)/[0.06]"
+              className={`shrink-0 flex items-center gap-1 h-8 pl-2.5 pr-1.5 rounded-full border-2 border-edge transition-colors ${
+                expanded ? "bg-(--accent) shadow-[2px_2px_0_#2a2250]" : "bg-white"
               }`}
             >
               <span className="font-mono text-[13px] font-bold tabular">
-                <span className={done ? "text-(--accent)" : "text-ink"}>{count}</span>
+                <span className="text-ink">{count}</span>
                 <span className="text-ink-3">/{goal}</span>
               </span>
               <ChevronDown
@@ -257,7 +254,7 @@ export default function TaskItem({
           )}
         </button>
         {pinned && !done && (
-          <Pin className="w-3.5 h-3.5 text-(--accent) shrink-0 rotate-45" aria-label="Pinned" />
+          <Pin className="w-3.5 h-3.5 text-(--accent-ink) shrink-0 rotate-45" aria-label="Pinned" />
         )}
         <Menu items={menuItems} label={`Actions for ${task.name}`} />
       </div>
@@ -327,16 +324,16 @@ function SegmentBar({ count, goal, label }) {
           {Array.from({ length: goal }, (_, i) => (
             <span
               key={i}
-              className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                i < count ? "bg-(--accent) shadow-[0_0_6px_var(--accent)]" : "bg-white/[0.08]"
+              className={`h-2.5 flex-1 rounded-full border-[1.5px] transition-colors duration-300 ${
+                i < count ? "bg-(--accent) border-edge" : "bg-white border-edge/35"
               }`}
             />
           ))}
         </div>
       ) : (
-        <div className="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+        <div className="h-2.5 rounded-full border-[1.5px] border-edge bg-white overflow-hidden">
           <div
-            className="h-full rounded-full bg-(--accent) shadow-[0_0_8px_var(--accent)] transition-[width] duration-500"
+            className="h-full rounded-full bg-(--accent) transition-[width] duration-500"
             style={{ width: `${(count / goal) * 100}%` }}
           />
         </div>
@@ -385,7 +382,7 @@ function ChecklistBody({ task, value, accent }) {
     toast({
       message: `Removed “${it.name}”`,
       icon: Trash2,
-      accent: "#94a3b8",
+      accent: "#8b86a8",
       action: { label: "Undo", onClick: () => setTask(task.id, before) },
     });
   };
@@ -400,11 +397,11 @@ function ChecklistBody({ task, value, accent }) {
   };
 
   return (
-    <div className="border-t border-edge/70 px-1.5 sm:px-2 pt-1.5 pb-2.5">
+    <div className="border-t-2 border-edge bg-white px-1.5 sm:px-2 pt-1.5 pb-2.5">
       {items.length === 0 && (
         <p className="px-2 py-3 text-sm text-ink-3">No items yet — add the first one below.</p>
       )}
-      <ul className="flex flex-col ml-3 pl-1.5 border-l border-(--accent)/20">
+      <ul className="flex flex-col ml-3 pl-1.5 border-l-[3px] border-dashed border-(--accent)">
         {items.map((it) => {
           const itemDone = !!checked[it.id];
           const key = itemPinKey(task.id, it.id);
@@ -423,14 +420,14 @@ function ChecklistBody({ task, value, accent }) {
                     if (e.key === "Escape") setEditingId(null);
                   }}
                   aria-label="Item name"
-                  className="flex-1 min-w-0 h-10 rounded-lg border border-(--accent)/70 bg-void/70 px-3 text-sm text-ink focus:outline-none"
+                  className="flex-1 min-w-0 h-10 rounded-lg border-2 border-(--accent)/70 bg-void/70 px-3 text-sm text-ink focus:outline-none"
                 />
                 <button
                   type="button"
                   aria-label="Save item"
                   onClick={saveEdit}
                   disabled={!editDraft.trim()}
-                  className="grid place-items-center w-10 h-10 rounded-lg text-emerald-300 hover:bg-white/[0.06] disabled:opacity-40 transition-colors"
+                  className="grid place-items-center w-10 h-10 rounded-lg text-emerald-600 hover:bg-ink/[0.06] disabled:opacity-40 transition-colors"
                 >
                   <Check className="w-4 h-4" />
                 </button>
@@ -438,7 +435,7 @@ function ChecklistBody({ task, value, accent }) {
                   type="button"
                   aria-label="Cancel edit"
                   onClick={() => setEditingId(null)}
-                  className="grid place-items-center w-10 h-10 rounded-lg text-ink-3 hover:text-ink hover:bg-white/[0.06] transition-colors"
+                  className="grid place-items-center w-10 h-10 rounded-lg text-ink-3 hover:text-ink hover:bg-ink/[0.06] transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -447,7 +444,7 @@ function ChecklistBody({ task, value, accent }) {
           }
 
           return (
-            <li key={it.id} className="rounded-xl hover:bg-white/[0.03] transition-colors">
+            <li key={it.id} className="rounded-xl hover:bg-ink/[0.03] transition-colors">
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -468,7 +465,7 @@ function ChecklistBody({ task, value, accent }) {
                   </span>
                 </button>
                 {pins[key] && !itemDone && (
-                  <Pin className="w-3.5 h-3.5 text-(--accent) shrink-0 rotate-45" aria-label="Pinned" />
+                  <Pin className="w-3.5 h-3.5 text-(--accent-ink) shrink-0 rotate-45" aria-label="Pinned" />
                 )}
                 <Menu
                   label={`Actions for ${it.name}`}
@@ -513,13 +510,13 @@ function ChecklistBody({ task, value, accent }) {
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Add an item…"
           aria-label={`Add an item to ${task.name}`}
-          className="flex-1 min-w-0 h-10 rounded-lg border border-edge bg-void/60 px-3 text-sm text-ink placeholder:text-ink-3/70 focus:outline-none focus:border-(--accent)/60 transition-colors"
+          className="flex-1 min-w-0 h-10 rounded-lg border-2 border-edge bg-void/60 px-3 text-sm text-ink placeholder:text-ink-3/70 focus:outline-none focus:border-(--accent)/60 transition-colors"
         />
         <button
           type="submit"
           aria-label="Add item"
           disabled={!draft.trim()}
-          className="shrink-0 grid place-items-center w-10 h-10 rounded-lg bg-(--accent) text-void shadow-[0_0_14px_color-mix(in_oklab,var(--accent)_40%,transparent)] disabled:opacity-35 disabled:shadow-none disabled:cursor-not-allowed transition"
+          className="shrink-0 grid place-items-center w-10 h-10 rounded-lg bg-(--accent) text-ink toon-btn disabled:opacity-35 disabled:cursor-not-allowed transition"
         >
           <Plus className="w-5 h-5" strokeWidth={2.5} />
         </button>
@@ -565,7 +562,7 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
   return (
     <div
       style={{ "--accent": accent }}
-      className="rounded-2xl border border-edge bg-panel/55 hover:border-edge-hi transition-colors"
+      className="rounded-2xl border-[2.5px] border-edge bg-white toon-card"
     >
       <div className="flex items-center gap-1 pl-3 pr-1.5">
         <button
@@ -582,7 +579,7 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
             <span className="block text-[15px] font-medium leading-snug text-ink break-words">{item.name}</span>
             <span className="mt-1 flex flex-wrap items-center gap-1.5">
               {path && (
-                <Chip className="text-(--accent) bg-(--accent)/10">
+                <Chip className="text-(--accent-ink) bg-(--accent)/10">
                   <PathIcon id={path.id} className="w-3 h-3" />
                   {path.name}
                 </Chip>
@@ -591,7 +588,7 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
             </span>
           </span>
         </button>
-        <Pin className="w-3.5 h-3.5 text-(--accent) shrink-0 rotate-45" aria-label="Pinned" />
+        <Pin className="w-3.5 h-3.5 text-(--accent-ink) shrink-0 rotate-45" aria-label="Pinned" />
         <Menu
           label={`Actions for ${item.name}`}
           items={[

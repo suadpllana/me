@@ -25,7 +25,7 @@ export default function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="h-11 px-4 rounded-xl text-sm font-semibold text-ink-2 hover:text-ink hover:bg-white/[0.06] transition-colors"
+            className="h-11 px-4 rounded-xl text-sm font-semibold text-ink-2 hover:text-ink hover:bg-ink/[0.06] transition-colors"
           >
             {cancelLabel}
           </button>
@@ -33,7 +33,7 @@ export default function ConfirmModal({
             type="button"
             data-autofocus
             onClick={onConfirm}
-            className="h-11 px-5 rounded-xl font-display text-sm font-bold tracking-wide text-white bg-red-500/90 hover:bg-red-500 shadow-[0_0_20px_rgba(239,68,68,0.3)] transition-colors"
+            className="h-11 px-5 rounded-xl font-display text-sm font-bold tracking-wide text-white bg-red-500 hover:bg-red-600 toon-btn transition-colors"
           >
             {confirmLabel}
           </button>

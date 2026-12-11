@@ -18,7 +18,7 @@ export default function DailyQuest() {
   const [pinned, togglePin] = usePinned();
   const allDone = daily.total > 0 && daily.done >= daily.total;
   const [expandDone, setExpandDone] = useState(false);
-  const accent = allDone ? "#34d399" : "#4da3ff";
+  const accent = allDone ? "#2ec27e" : "#5b6cff";
 
   const groups = paths
     .filter((p) => p.daily.total > 0)
@@ -52,7 +52,7 @@ export default function DailyQuest() {
         <>
           <div className="mt-4 flex items-center gap-4">
             <ProgressRing value={daily.done / daily.total} size={64} stroke={6} label={`${daily.done} of ${daily.total} daily habits done`}>
-              <span className="font-display text-base font-bold text-white tabular">
+              <span className="font-display text-base font-bold text-ink tabular">
                 {daily.done}
                 <span className="text-ink-3 text-xs">/{daily.total}</span>
               </span>
@@ -60,7 +60,7 @@ export default function DailyQuest() {
             <div className="min-w-0">
               {allDone ? (
                 <>
-                  <p className="font-display text-lg font-bold text-emerald-300 leading-tight">Quest complete</p>
+                  <p className="font-display text-lg font-bold text-emerald-600 leading-tight">Quest complete</p>
                   <p className="text-sm text-ink-2 mt-0.5">
                     Every habit cleared · <span className="text-ink font-semibold">+{daily.done * XP_RULES.daily} XP</span> today.
                     Penalty zone avoided.
@@ -84,7 +84,7 @@ export default function DailyQuest() {
               type="button"
               onClick={() => setExpandDone((v) => !v)}
               aria-expanded={expandDone}
-              className="mt-4 w-full flex items-center justify-center gap-1.5 h-10 rounded-xl border border-edge text-sm font-medium text-ink-2 hover:text-ink hover:bg-white/[0.04] transition-colors"
+              className="mt-4 w-full flex items-center justify-center gap-1.5 h-10 rounded-xl border-2 border-edge text-sm font-medium text-ink-2 hover:text-ink hover:bg-ink/[0.04] transition-colors"
             >
               {expandDone ? "Hide habits" : "Show habits"}
               <ChevronDown className={`w-4 h-4 transition-transform ${expandDone ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -98,7 +98,7 @@ export default function DailyQuest() {
                   <div className="flex items-center justify-between gap-2 mb-2 px-1">
                     <Link
                       to={`/${path.id}`}
-                      className="flex items-center gap-2 font-display text-[12px] font-semibold uppercase tracking-[0.14em] text-(--accent) hover:brightness-125"
+                      className="flex items-center gap-2 font-display text-[12px] font-semibold uppercase tracking-[0.14em] text-(--accent-ink) hover:brightness-125"
                     >
                       <PathIcon id={path.id} className="w-3.5 h-3.5" />
                       {path.category.name}

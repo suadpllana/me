@@ -25,12 +25,12 @@ export const ATTRIBUTES = {
 
 // Hunter ranks, gated by level.
 export const RANKS = [
-  { id: "E", minLevel: 1, title: "Awakened", color: "#94a3b8" },
-  { id: "D", minLevel: 10, title: "Hunter", color: "#4ade80" },
-  { id: "C", minLevel: 20, title: "Elite Hunter", color: "#38bdf8" },
-  { id: "B", minLevel: 30, title: "Raid Leader", color: "#a78bfa" },
-  { id: "A", minLevel: 42, title: "Guild Master", color: "#fbbf24" },
-  { id: "S", minLevel: 55, title: "Shadow Monarch", color: "#f43f5e" },
+  { id: "E", minLevel: 1, title: "Awakened", color: "#8b86a8" },
+  { id: "D", minLevel: 10, title: "Hunter", color: "#2ec27e" },
+  { id: "C", minLevel: 20, title: "Elite Hunter", color: "#3aa8ff" },
+  { id: "B", minLevel: 30, title: "Raid Leader", color: "#9b5cff" },
+  { id: "A", minLevel: 42, title: "Guild Master", color: "#ffbe0b" },
+  { id: "S", minLevel: 55, title: "Shadow Monarch", color: "#ff4d6d" },
 ];
 
 // XP needed to advance from `level` to `level + 1` (120, 140, 160, …).

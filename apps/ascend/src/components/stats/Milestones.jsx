@@ -34,7 +34,7 @@ export default function Milestones({ milestones }) {
       </PanelTitle>
 
       {milestones.length === 0 ? (
-        <p className="mt-4 rounded-xl border border-dashed border-edge px-3.5 py-3 text-sm text-ink-3">
+        <p className="mt-4 rounded-xl border-2 border-dashed border-edge px-3.5 py-3 text-sm text-ink-3">
           Clear a one-time quest and it will be recorded here forever.
         </p>
       ) : (
@@ -51,10 +51,10 @@ export default function Milestones({ milestones }) {
                         type="button"
                         disabled={!cat}
                         onClick={() => navigate(`/${m.categoryId}?highlight=${encodeURIComponent(m.id)}`)}
-                        className="w-full flex items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/[0.04] transition-colors"
+                        className="w-full flex items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-ink/[0.04] transition-colors"
                       >
                         <span
-                          className="grid place-items-center w-8 h-8 rounded-lg shrink-0 bg-white/[0.04]"
+                          className="grid place-items-center w-8 h-8 rounded-lg shrink-0 bg-ink/[0.04]"
                           style={cat ? { color: cat.accent } : undefined}
                         >
                           <PathIcon id={m.categoryId} className="w-4 h-4" />
@@ -75,7 +75,7 @@ export default function Milestones({ milestones }) {
             <button
               type="button"
               onClick={() => setShowAll((v) => !v)}
-              className="h-10 rounded-xl border border-edge text-sm font-medium text-ink-2 hover:text-ink hover:bg-white/[0.04] transition-colors"
+              className="h-10 rounded-xl border-2 border-edge text-sm font-medium text-ink-2 hover:text-ink hover:bg-ink/[0.04] transition-colors"
             >
               {showAll ? "Show fewer" : `Show all ${milestones.length}`}
             </button>

@@ -91,7 +91,7 @@ export default function ActivityHeatmap({ days, selected, onSelect, today }) {
   const tipDay = tip && byKey.get(tip.key);
 
   return (
-    <Panel ref={cardRef} flat accent="#3987e5" className="p-4 sm:p-5" aria-labelledby="activity-title">
+    <Panel ref={cardRef} flat accent="#5b6cff" className="p-4 sm:p-5" aria-labelledby="activity-title">
       <PanelTitle
         id="activity-title"
         icon={CalendarDays}
@@ -167,7 +167,7 @@ export default function ActivityHeatmap({ days, selected, onSelect, today }) {
                       onBlur={() => setTip(null)}
                       className={`w-full aspect-square rounded-[3px] transition-transform hover:scale-125 focus-visible:scale-125 focus-visible:outline-none ${
                         d.key === selected
-                          ? "ring-2 ring-white ring-offset-1 ring-offset-panel"
+                          ? "ring-2 ring-edge ring-offset-1 ring-offset-panel"
                           : d.key === today
                           ? "ring-1 ring-ink-2"
                           : ""
@@ -189,7 +189,7 @@ export default function ActivityHeatmap({ days, selected, onSelect, today }) {
                 ["Daily average", average.toFixed(1), "clears per logged day"],
                 ["This week", thisWeek, "since Monday"],
               ].map(([label, value, note]) => (
-                <div key={label} className="rounded-xl border border-edge/80 bg-abyss/50 px-3 py-2.5 min-w-0">
+                <div key={label} className="rounded-xl border-2 border-edge/80 bg-abyss/50 px-3 py-2.5 min-w-0">
                   <dt className="text-[11px] text-ink-3 truncate">{label}</dt>
                   <dd className="mt-0.5 font-display text-xl font-bold text-ink leading-tight">{value}</dd>
                   <dd className="text-[11px] text-ink-3 truncate">{note}</dd>
@@ -212,7 +212,7 @@ export default function ActivityHeatmap({ days, selected, onSelect, today }) {
           {tipDay && (
             <div
               role="tooltip"
-              className="absolute z-10 -translate-x-1/2 -translate-y-full pointer-events-none rounded-xl border border-edge-hi/70 bg-panel/95 backdrop-blur-md px-3 py-2 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.8)] whitespace-nowrap"
+              className="absolute z-10 -translate-x-1/2 -translate-y-full pointer-events-none rounded-xl border-2 border-edge-hi/70 bg-panel/95 backdrop-blur-md px-3 py-2 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.8)] whitespace-nowrap"
               style={{ left: tip.x, top: tip.y - 8 }}
             >
               <p className="text-sm font-semibold text-ink">
@@ -226,7 +226,7 @@ export default function ActivityHeatmap({ days, selected, onSelect, today }) {
           )}
         </>
       ) : (
-        <div className="mt-4 max-h-80 overflow-y-auto rounded-xl border border-edge">
+        <div className="mt-4 max-h-80 overflow-y-auto rounded-xl border-2 border-edge">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-panel text-ink-3 text-xs">
               <tr>
@@ -241,7 +241,7 @@ export default function ActivityHeatmap({ days, selected, onSelect, today }) {
                 <tr
                   key={d.key}
                   onClick={() => onSelect(d.key)}
-                  className={`border-t border-edge/60 cursor-pointer hover:bg-white/[0.03] ${
+                  className={`border-t border-edge/60 cursor-pointer hover:bg-ink/[0.03] ${
                     d.key === selected ? "bg-system/10" : ""
                   }`}
                 >

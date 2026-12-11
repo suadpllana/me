@@ -36,7 +36,7 @@ export default function StatTile({ icon, label, value, sub, delta, spark, sparkL
         <span className="truncate">{label}</span>
       </p>
       <div className="flex items-end justify-between gap-2">
-        <p className="font-display text-3xl font-bold text-white leading-none">{value}</p>
+        <p className="font-display text-3xl font-bold text-ink leading-none">{value}</p>
         {spark && <Sparkline values={spark} label={sparkLabel} />}
       </div>
       {delta ? (

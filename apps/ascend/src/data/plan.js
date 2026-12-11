@@ -1,0 +1,200 @@
+// ── MONTHLY PLAN ──
+// Spreads every one-time goal that is still open (single quests, each item of
+// a checklist, and the slots of a checklist that still needs items added)
+// across the months left before the deadline, so everything is done by then.
+//
+// How the months are filled (nothing is random):
+//   1. Each month gets a share of the work equal to its share of the days that
+//      are left. The current month only counts from today, the last month runs
+//      up to the deadline.
+//   2. Work is split into groups: each checklist is a group (books, movies…),
+//      and the single quests of a path form one group. Inside a group the
+//      order is kept: the 1st book comes before the 2nd.
+//   3. The i-th of a group's n open units is placed at the point (i + ½) / n of
+//      the remaining time, and lands in the month that covers that point. So
+//      20 movies over 7 months become about 3 a month, 8 books about 1 a month,
+//      and every month gets a mix of every path.
+//   4. A few quests are milestones that can only be ticked at the very end
+//      (finishing university, landing the job…), and the car is the biggest
+//      buy; they sit in the last month.
+//
+// The plan is frozen for the month it was made in (stored in localStorage), so
+// clearing a goal never reshuffles the rest. When a new month starts, whatever
+// is still open is spread again over the months that remain.
+import { DEADLINE_DATE, checklistGoal, dayKey, isTaskComplete } from "./tasks.js";
+
+export const PLAN_VERSION = 1;
+
+// Quests that are only "done" at the finish line, plus the biggest buy.
+const FINAL_MONTH = new Set(["min_university", "mon_frontend_job", "bod_physique", "rel_church", "rel_fast", "wish_car"]);
+
+export const monthKey = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
+export function monthLabel(key, opts = { month: "long", year: "numeric" }) {
+  const [y, m] = key.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("en-GB", opts);
+}
+
+// The months from today's month up to the one before the deadline, each with
+// the number of days of it that are left (its weight).
+export function planMonths(today = dayKey()) {
+  const [ty, tm, td] = today.split("-").map(Number);
+  const start = new Date(ty, tm - 1, td);
+  const end = new Date(DEADLINE_DATE); // exclusive
+  const months = [];
+  let cursor = new Date(ty, tm - 1, 1);
+  while (cursor < end || months.length === 0) {
+    const next = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+    const from = cursor < start ? start : cursor;
+    const to = next < end ? next : end;
+    const days = Math.max(1, Math.round((to - from) / 86400000));
+    months.push({ key: monthKey(cursor), days, current: months.length === 0 });
+    cursor = next;
+    if (months.length > 36) break;
+  }
+  return months;
+}
+
+// Every one-time unit of work, open or done, in path / task / item order.
+//   kind "task" → a single quest      key = taskId
+//   kind "item" → one checklist item  key = taskId::itemId
+//   kind "slot" → an item a checklist still needs added (e.g. 60 YouTube
+//                 essays with none listed yet)  key = taskId::#k
+// Slots are numbered so the highest number is used up first when an item is
+// added; the highest number sits in the earliest month (see makePlan), so a
+// new item takes that early spot.
+export function collectUnits(paths, progress) {
+  const units = [];
+  for (const path of paths) {
+    const singles = `${path.id}:singles`;
+    for (const task of path.category.tasks) {
+      if (task.daily) continue;
+      const value = progress[task.id];
+      if (task.type === "checklist") {
+        const items = value?.items ?? [];
+        const checked = value?.checked ?? {};
+        for (const item of items) {
+          units.push({ key: `${task.id}::${item.id}`, kind: "item", task, item, path, group: task.id, done: !!checked[item.id] });
+        }
+        const missing = checklistGoal(task, value) - items.length;
+        for (let k = missing - 1; k >= 0; k--) {
+          units.push({ key: `${task.id}::#${k}`, kind: "slot", task, path, group: task.id, done: false });
+        }
+      } else if (task.type === "check") {
+        units.push({
+          key: task.id,
+          kind: "task",
+          task,
+          path,
+          group: FINAL_MONTH.has(task.id) ? "final" : singles,
+          done: isTaskComplete(task, value),
+        });
+      }
+    }
+  }
+  return units;
+}
+
+// A fresh plan: { v, month, assign: { unitKey: monthKey } } for the open units.
+export function makePlan(units, months) {
+  const total = months.reduce((n, m) => n + m.days, 0);
+  const bounds = [];
+  let acc = 0;
+  for (const m of months) {
+    acc += m.days;
+    bounds.push(acc / total);
+  }
+  const monthAt = (t) => months[Math.min(months.length - 1, bounds.findIndex((b) => t < b))].key;
+  const last = months[months.length - 1].key;
+
+  const groups = new Map();
+  for (const u of units) {
+    if (u.done) continue;
+    if (!groups.has(u.group)) groups.set(u.group, []);
+    groups.get(u.group).push(u);
+  }
+
+  const assign = {};
+  for (const [group, list] of groups) {
+    list.forEach((u, i) => {
+      assign[u.key] = group === "final" ? last : monthAt((i + 0.5) / list.length);
+    });
+  }
+  return { v: PLAN_VERSION, month: months[0].key, assign };
+}
+
+export const planIsFresh = (plan, months) =>
+  !!plan && plan.v === PLAN_VERSION && plan.month === months[0].key && plan.assign;
+
+// Lay the live units onto the stored plan. Units added after the plan was made
+// take the month of a slot of the same checklist that has since been used up,
+// else the month that is lightest for its length. Units that were already done
+// before the plan was made are left out.
+export function buildPlan(units, plan, months) {
+  const byKey = Object.fromEntries(months.map((m) => [m.key, { ...m, units: [] }]));
+  const liveKeys = new Set(units.map((u) => u.key));
+
+  // Months freed by slots that turned into real items, per checklist.
+  const freed = {};
+  for (const [key, month] of Object.entries(plan.assign)) {
+    if (!key.includes("::#") || liveKeys.has(key) || !byKey[month]) continue;
+    const taskId = key.split("::")[0];
+    (freed[taskId] ??= []).push(month);
+  }
+  for (const list of Object.values(freed)) list.sort();
+
+  const extra = [];
+  for (const u of units) {
+    const month = plan.assign[u.key];
+    if (month && byKey[month]) byKey[month].units.push(u);
+    else if (!u.done || !month) extra.push(u);
+  }
+
+  for (const u of extra) {
+    if (u.done) continue;
+    let month = freed[u.task.id]?.shift();
+    if (!month) {
+      month = months.reduce((best, m) =>
+        byKey[m.key].units.length / m.days < byKey[best.key].units.length / best.days ? m : best
+      ).key;
+    }
+    byKey[month].units.push(u);
+  }
+
+  // Keep each month in path / task / item order, however a unit got there.
+  const order = new Map(units.map((u, i) => [u.key, i]));
+  return months.map((m) => {
+    const entry = byKey[m.key];
+    entry.units.sort((a, b) => order.get(a.key) - order.get(b.key));
+    const done = entry.units.filter((u) => u.done).length;
+    return { ...entry, done, total: entry.units.length, open: entry.units.length - done };
+  });
+}
+
+// Group a month's units by path, then by task, for display. Slots of the same
+// checklist collapse into one row with a count.
+export function groupMonth(units) {
+  const paths = [];
+  const byPath = new Map();
+  for (const u of units) {
+    if (!byPath.has(u.path.id)) {
+      const entry = { path: u.path, rows: [], slots: new Map() };
+      byPath.set(u.path.id, entry);
+      paths.push(entry);
+    }
+    const entry = byPath.get(u.path.id);
+    if (u.kind === "slot") {
+      const s = entry.slots.get(u.task.id);
+      if (s) s.count++;
+      else {
+        const row = { kind: "slot", key: `slots:${u.task.id}`, task: u.task, path: u.path, count: 1 };
+        entry.slots.set(u.task.id, row);
+        entry.rows.push(row);
+      }
+    } else {
+      entry.rows.push(u);
+    }
+  }
+  return paths.map(({ path, rows }) => ({ path, rows }));
+}

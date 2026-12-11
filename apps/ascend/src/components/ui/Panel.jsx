@@ -34,9 +34,9 @@ export function PanelTitle({ children, icon: Icon, right, className = "", id }) 
     <div className={`flex items-center justify-between gap-3 ${className}`}>
       <h2 id={id} className="sys-title flex items-center gap-2 min-w-0">
         {Icon ? (
-          <Icon className="w-4 h-4 shrink-0 text-(--accent)" strokeWidth={2.2} aria-hidden="true" />
+          <Icon className="w-4 h-4 shrink-0 text-(--accent-ink)" strokeWidth={2.2} aria-hidden="true" />
         ) : (
-          <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-(--accent) shadow-[0_0_8px_var(--accent)] shrink-0" />
+          <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-(--accent) shrink-0" />
         )}
         <span className="truncate">{children}</span>
       </h2>

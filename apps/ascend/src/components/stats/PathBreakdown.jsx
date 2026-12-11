@@ -29,7 +29,7 @@ export default function PathBreakdown({ paths, clears, span }) {
           <li key={r.id}>
             <Link
               to={`/${r.id}`}
-              className="grid grid-cols-[96px_minmax(0,1fr)] sm:grid-cols-[112px_minmax(0,1fr)] items-center gap-3 rounded-lg px-1 py-1 hover:bg-white/[0.04] transition-colors"
+              className="grid grid-cols-[96px_minmax(0,1fr)] sm:grid-cols-[112px_minmax(0,1fr)] items-center gap-3 rounded-lg px-1 py-1 hover:bg-ink/[0.04] transition-colors"
               aria-label={`${r.name}: ${r.value} clears`}
             >
               <span className="flex items-center gap-2 text-sm text-ink truncate">

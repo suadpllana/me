@@ -10,10 +10,10 @@ export default function PathCard({ path }) {
     <Link
       to={`/${path.id}`}
       style={{ "--accent": path.accent }}
-      className="sys-panel sys-panel--flat group flex flex-col p-4 hover:-translate-y-0.5 hover:border-(--accent)/45 hover:shadow-[0_18px_40px_-24px_var(--accent)] transition-[transform,border-color,box-shadow] duration-300"
+      className="sys-panel sys-panel--flat group flex flex-col p-4 hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-[6px_9px_0_#2a2250] transition-[transform,box-shadow] duration-200"
     >
       <div className="flex items-start gap-3">
-        <span className="grid place-items-center w-11 h-11 rounded-xl bg-(--accent)/12 text-(--accent) shrink-0 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_30%,transparent),0_0_20px_-6px_var(--accent)]">
+        <span className="grid place-items-center w-11 h-11 rounded-xl bg-(--accent) text-ink toon-chip shrink-0 toon-chip">
           <PathIcon id={path.id} className="w-5 h-5" />
         </span>
         <span className="min-w-0 flex-1">
@@ -21,7 +21,7 @@ export default function PathCard({ path }) {
           <span className="block text-xs text-ink-3 mt-0.5 truncate">{category.tagline}</span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block font-display text-lg font-bold text-(--accent) tabular leading-tight">{journey.pct}%</span>
+          <span className="block font-display text-lg font-bold text-(--accent-ink) tabular leading-tight">{journey.pct}%</span>
           <span
             className="block mt-0.5 font-display text-[11px] font-semibold tracking-[0.12em] text-ink-3"
             title={`${attribute.name} ${stat}`}
@@ -57,7 +57,7 @@ export default function PathCard({ path }) {
           <span className="text-ink-3">{quests ? "All quests cleared" : "No quests yet"}</span>
         )}
         <ArrowRight
-          className="ml-auto w-4 h-4 shrink-0 text-ink-3 group-hover:text-(--accent) group-hover:translate-x-0.5 transition"
+          className="ml-auto w-4 h-4 shrink-0 text-ink-3 group-hover:text-(--accent-ink) group-hover:translate-x-0.5 transition"
           aria-hidden="true"
         />
       </div>

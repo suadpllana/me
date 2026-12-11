@@ -79,8 +79,8 @@ export default function Menu({ items, label = "More actions", className = "" }) 
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={openMenu}
-        className={`shrink-0 grid place-items-center w-9 h-9 rounded-lg text-ink-3 hover:text-ink hover:bg-white/[0.06] transition-colors ${
-          pos ? "bg-white/[0.06] text-ink" : ""
+        className={`shrink-0 grid place-items-center w-9 h-9 rounded-lg text-ink-3 hover:text-ink hover:bg-ink/[0.06] transition-colors ${
+          pos ? "bg-ink/[0.06] text-ink" : ""
         } ${className}`}
       >
         <Ellipsis className="w-[18px] h-[18px]" />
@@ -99,7 +99,7 @@ export default function Menu({ items, label = "More actions", className = "" }) 
               ref={menuRef}
               role="menu"
               aria-label={label}
-              className="fixed z-[111] min-w-52 p-1.5 rounded-xl border border-edge-hi/70 bg-panel/95 backdrop-blur-xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] animate-pop"
+              className="fixed z-[111] min-w-52 p-1.5 rounded-xl border-2 border-edge-hi/70 bg-panel/95 backdrop-blur-xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.8)] animate-pop"
               style={pos}
             >
               {visible.map((item) => {
@@ -120,13 +120,13 @@ export default function Menu({ items, label = "More actions", className = "" }) 
                     }}
                     className={`w-full flex items-center gap-3 h-11 px-3 rounded-lg text-left text-sm font-medium transition-colors disabled:opacity-40 ${
                       item.danger
-                        ? "text-red-300 hover:bg-red-500/10 focus-visible:bg-red-500/10"
-                        : "text-ink hover:bg-white/[0.06] focus-visible:bg-white/[0.06]"
+                        ? "text-red-600 hover:bg-red-500/10 focus-visible:bg-red-500/10"
+                        : "text-ink hover:bg-ink/[0.06] focus-visible:bg-ink/[0.06]"
                     }`}
                   >
                     {Icon && (
                       <Icon
-                        className={`w-4 h-4 shrink-0 ${item.danger ? "text-red-400" : "text-ink-3"}`}
+                        className={`w-4 h-4 shrink-0 ${item.danger ? "text-red-600" : "text-ink-3"}`}
                         aria-hidden="true"
                       />
                     )}

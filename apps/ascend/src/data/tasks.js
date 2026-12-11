@@ -22,7 +22,7 @@ export const CATEGORIES = [
     id: "religion",
     name: "Spirituality",
     icon: "✨",
-    accent: "#fbbf24",
+    accent: "#ffbe0b",
     tagline: "Forge the spirit",
     tasks: [
       { id: "rel_morning_prayer", type: "check", daily: true, name: "Morning prayer streak" },
@@ -85,7 +85,7 @@ export const CATEGORIES = [
     id: "money",
     name: "Money",
     icon: "💰",
-    accent: "#34d399",
+    accent: "#2ec27e",
     tagline: "Build the empire",
     tasks: [
       { id: "mon_forge_500", type: "check", name: "ForgeKs" },
@@ -138,7 +138,7 @@ export const CATEGORIES = [
     id: "mind",
     name: "Mind",
     icon: "🧠",
-    accent: "#a78bfa",
+    accent: "#9b5cff",
     tagline: "Sharpen the blade",
     tasks: [
       { id: "min_meditation", type: "check", daily: true, name: "Meditate" },
@@ -291,7 +291,7 @@ export const CATEGORIES = [
     id: "body",
     name: "Body",
     icon: "⚔️",
-    accent: "#f87171",
+    accent: "#ff5a5f",
     tagline: "Temper the vessel",
     tasks: [
       { id: "bod_gym", type: "check", daily: true, name: "Gym 6x per week consistently" },
@@ -340,7 +340,7 @@ export const CATEGORIES = [
     id: "wishlist",
     name: "Wishlist",
     icon: "🛒",
-    accent: "#38bdf8",
+    accent: "#3aa8ff",
     tagline: "Claim the rewards",
     tasks: [
       { id: "wish_car", type: "check", name: "Car" },
@@ -394,16 +394,62 @@ export const CATEGORIES = [
 
 export const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
+// Id for a task the user adds (stored under customTasks).
+export function newTaskId() {
+  return `custom_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
 // ── DAILY TASKS ──
 // Daily tasks (task.daily === true) reset their progress at the start of each
-// local day. We track which day we last reset on with a "day key" — the local
-// calendar date as YYYY-MM-DD. When the current day key differs from the stored
-// one, every daily task's progress is cleared (see resetDailyProgress).
+// day. Days follow Kosovo time (Europe/Belgrade: CET, CEST in summer) whatever
+// the device's own time zone, so the reset always lands at 12 AM in Kosovo.
+// We track which day we last reset on with a "day key" — the Kosovo calendar
+// date as YYYY-MM-DD. When the current day key differs from the stored one,
+// every daily task's progress is cleared (see resetDailyProgress).
+export const RESET_TIME_ZONE = "Europe/Belgrade";
+
+const kosovoParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: RESET_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+function wallClock(date) {
+  const p = Object.fromEntries(kosovoParts.formatToParts(date).map(({ type, value }) => [type, Number(value)]));
+  return { y: p.year, m: p.month, d: p.day, h: p.hour % 24, min: p.minute, s: p.second };
+}
+
+const pad2 = (n) => String(n).padStart(2, "0");
+
 export function dayKey(date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  const { y, m, d } = wallClock(date);
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+// Calendar math on day keys (no time zones involved).
+export function shiftDay(key, delta) {
+  const [y, m, d] = key.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + delta));
+  return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
+}
+
+// Kosovo's offset from UTC (ms) at instant `ms`.
+function offsetAt(ms) {
+  const { y, m, d, h, min, s } = wallClock(new Date(ms));
+  return Date.UTC(y, m - 1, d, h, min, s) - Math.floor(ms / 1000) * 1000;
+}
+
+// The instant (ms) of the next daily reset: 12 AM Kosovo time.
+export function nextResetAt(now = Date.now()) {
+  const [y, m, d] = shiftDay(dayKey(new Date(now)), 1).split("-").map(Number);
+  const wall = Date.UTC(y, m - 1, d);
+  const guess = wall - offsetAt(wall);
+  return wall - offsetAt(guess);
 }
 
 // Reset daily tasks at day rollover. For a simple check the whole value is
@@ -455,7 +501,10 @@ export function collectDailyTaskIds({ customTasks = {}, taskEdits = {} } = {}) {
 // both the category page and the dashboard so counts stay in sync.
 //   customTasks: { [categoryId]: [task] }
 //   hiddenTasks: { [taskId]: true }
-//   taskEdits:   { [taskId]: { name?, type? } }
+//   taskEdits:   { [taskId]: { name?, type?, daily?, categoryId? } }
+// A built-in task whose edit sets `categoryId` moves to that category (daily
+// tasks can be re-filed from the Daily page). The `categoryId` key itself is
+// stripped from the merged task.
 export function mergeCategoryTasks(baseCategory, { customTasks, hiddenTasks, taskEdits } = {}) {
   const edits = taskEdits ?? {};
   const hidden = hiddenTasks ?? {};
@@ -464,14 +513,20 @@ export function mergeCategoryTasks(baseCategory, { customTasks, hiddenTasks, tas
   const applyEdit = (t) => {
     const e = edits[t.id];
     if (!e) return t;
-    const merged = { ...t, ...e };
+    const { categoryId: _moved, ...rest } = e;
+    const merged = { ...t, ...rest };
     if (merged.type === "checklist" && merged.target == null) merged.target = 1;
     return merged;
   };
 
-  const visibleBuiltIn = baseCategory.tasks
-    .filter((t) => !hidden[t.id])
-    .map(applyEdit);
+  const homeOf = (t, home) => edits[t.id]?.categoryId ?? home;
+  const builtIn = [
+    ...baseCategory.tasks.filter((t) => homeOf(t, baseCategory.id) === baseCategory.id),
+    ...CATEGORIES.filter((c) => c.id !== baseCategory.id).flatMap((c) =>
+      c.tasks.filter((t) => homeOf(t, c.id) === baseCategory.id)
+    ),
+  ];
+  const visibleBuiltIn = builtIn.filter((t) => !hidden[t.id]).map(applyEdit);
 
   return { ...baseCategory, tasks: [...visibleBuiltIn, ...custom] };
 }

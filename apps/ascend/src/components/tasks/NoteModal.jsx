@@ -37,7 +37,7 @@ export default function NoteModal({ title, context, note = "", accent, onSave, o
             <button
               type="button"
               onClick={() => onSave("")}
-              className="mr-auto inline-flex items-center gap-2 h-11 px-3 rounded-xl text-sm font-semibold text-red-300 hover:bg-red-500/10 transition-colors"
+              className="mr-auto inline-flex items-center gap-2 h-11 px-3 rounded-xl text-sm font-semibold text-red-400 hover:bg-red-500/10 transition-colors"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
               Delete note
@@ -46,7 +46,7 @@ export default function NoteModal({ title, context, note = "", accent, onSave, o
           <button
             type="button"
             onClick={onClose}
-            className="h-11 px-4 rounded-xl text-sm font-semibold text-ink-2 hover:text-ink hover:bg-white/[0.06] transition-colors"
+            className="h-11 px-4 rounded-xl text-sm font-semibold text-ink-2 hover:text-ink hover:bg-ink/[0.06] transition-colors"
           >
             Cancel
           </button>
@@ -54,7 +54,7 @@ export default function NoteModal({ title, context, note = "", accent, onSave, o
             type="submit"
             form="note-form"
             disabled={!dirty}
-            className="h-11 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-void shadow-[0_0_20px_color-mix(in_oklab,var(--accent)_40%,transparent)] hover:brightness-110 disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed transition"
+            className="h-11 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-onfill toon-btn hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition"
           >
             Save note
           </button>
@@ -70,7 +70,7 @@ export default function NoteModal({ title, context, note = "", accent, onSave, o
           <button
             type="button"
             onClick={() => copy(title, "Title copied")}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-ink-2 hover:text-ink hover:bg-white/[0.06] transition-colors"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-ink-2 hover:text-ink hover:bg-ink/[0.06] transition-colors"
           >
             <Copy className="w-3.5 h-3.5" aria-hidden="true" />
             Copy title
@@ -87,7 +87,7 @@ export default function NoteModal({ title, context, note = "", accent, onSave, o
           maxLength={NOTE_MAX}
           rows={8}
           placeholder="What did you think? Takeaways, favourite moments, a rating…"
-          className="w-full min-h-40 resize-y rounded-xl border border-edge bg-void/70 px-3.5 py-3 text-[15px] leading-relaxed text-ink placeholder:text-ink-3/70 focus:outline-none focus:border-(--accent)/70 transition-colors"
+          className="w-full min-h-40 resize-y rounded-xl border-2 border-edge bg-void/70 px-3.5 py-3 text-[15px] leading-relaxed text-ink placeholder:text-ink-3/70 focus:outline-none focus:border-(--accent)/70 transition-colors"
         />
         <p className="text-right text-[11px] text-ink-3 tabular">
           {draft.length.toLocaleString()} / {NOTE_MAX.toLocaleString()}
@@ -104,9 +104,9 @@ export function NotePreview({ text, onOpen, className = "" }) {
       type="button"
       onClick={onOpen}
       title="Edit note"
-      className={`w-full flex items-start gap-2 rounded-lg border border-(--accent)/15 bg-(--accent)/[0.04] px-2.5 py-2 text-left hover:border-(--accent)/35 transition-colors ${className}`}
+      className={`w-full flex items-start gap-2 rounded-lg border-2 border-(--accent)/15 bg-(--accent)/[0.04] px-2.5 py-2 text-left hover:border-(--accent)/35 transition-colors ${className}`}
     >
-      <StickyNote className="w-3.5 h-3.5 mt-0.5 shrink-0 text-(--accent)/80" aria-hidden="true" />
+      <StickyNote className="w-3.5 h-3.5 mt-0.5 shrink-0 text-(--accent-ink)/80" aria-hidden="true" />
       <span className="min-w-0 flex-1 text-[13px] leading-snug text-ink-2 whitespace-pre-wrap break-words line-clamp-3">
         <span className="sr-only">Edit note: </span>
         {text}

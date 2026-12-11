@@ -12,7 +12,7 @@ export default function SystemBanner({ banner, burst, onClose }) {
   });
 
   useEffect(() => {
-    const t1 = setTimeout(() => burst(ref.current, { color: "#4da3ff", big: true }), 150);
+    const t1 = setTimeout(() => burst(ref.current, { color: "#5b6cff", big: true }), 150);
     const t2 = setTimeout(() => onCloseRef.current(), 5500);
     return () => {
       clearTimeout(t1);
@@ -28,9 +28,9 @@ export default function SystemBanner({ banner, burst, onClose }) {
         role="status"
         onClick={onClose}
         className="pointer-events-auto sys-panel sys-edge sys-brackets bg-panel/95 w-full max-w-md flex items-center gap-4 px-4 py-3.5 text-left animate-drop"
-        style={{ "--accent": "#4da3ff" }}
+        style={{ "--accent": "#5b6cff" }}
       >
-        <div className="shrink-0 grid place-items-center w-12 h-12 rounded-xl bg-system/15 text-system shadow-[0_0_24px_rgba(77,163,255,0.35)]">
+        <div className="shrink-0 grid place-items-center w-12 h-12 rounded-xl bg-system/15 text-system">
           <ShieldCheck className="w-6 h-6" aria-hidden="true" />
         </div>
         <div className="min-w-0">

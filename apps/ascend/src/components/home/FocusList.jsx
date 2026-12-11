@@ -11,7 +11,7 @@ import { collectFocus, doneKeys } from "./focus";
 // (rows get a path chip); on a path page pass `pathIds` to scope it,
 // `manage` to allow editing / deleting from here, and the page's own
 // `finished` snapshot so both agree on what's listed.
-export default function FocusList({ pathIds, variant = "panel", manage = false, finished: finishedProp }) {
+export default function FocusList({ pathIds, variant = "panel", manage = false, finished: finishedProp, daily = true }) {
   const { paths, habitStreaks } = useGame();
   const [progress] = useProgress();
   const [pinned, togglePin] = usePinned();
@@ -21,7 +21,7 @@ export default function FocusList({ pathIds, variant = "panel", manage = false, 
   const mixed = !pathIds;
   const [ownFinished] = useState(() => doneKeys(pinned, progress, scoped));
   const finished = finishedProp ?? ownFinished;
-  const { quests, items, count } = collectFocus(scoped, pinned, progress, finished);
+  const { quests, items, count } = collectFocus(scoped, pinned, progress, finished, { daily });
 
   if (count === 0) {
     if (variant !== "panel") return null;
@@ -30,7 +30,7 @@ export default function FocusList({ pathIds, variant = "panel", manage = false, 
         <PanelTitle id="focus-title" icon={Crosshair}>
           Focus
         </PanelTitle>
-        <div className="mt-4 rounded-xl border border-dashed border-edge p-4 text-sm text-ink-3 leading-relaxed">
+        <div className="mt-4 rounded-xl border-2 border-dashed border-ink-3/50 p-4 text-sm text-ink-3 leading-relaxed">
           Nothing pinned yet. Open the <span className="text-ink-2">⋯</span> menu on any quest or checklist item
           and choose <span className="text-ink-2 inline-flex items-center gap-1"><Pin className="w-3 h-3 rotate-45" aria-hidden="true" />Pin to focus</span>{" "}
           to keep your priorities here.
@@ -82,7 +82,7 @@ export default function FocusList({ pathIds, variant = "panel", manage = false, 
                 manage
                   ? () => {
                       deleteTask(path.id, task.id, isCustom);
-                      toast({ message: `Deleted “${task.name}”`, accent: "#94a3b8" });
+                      toast({ message: `Deleted “${task.name}”`, accent: "#8b86a8" });
                     }
                   : undefined
               }

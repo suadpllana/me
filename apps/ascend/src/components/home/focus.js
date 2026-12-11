@@ -19,11 +19,13 @@ export function doneKeys(pinned, progress, paths) {
 // Collect pinned quests and checklist items for the given paths. Ones finished
 // during this visit (not in `finished`) stay listed — checked, one tap from
 // undo — instead of vanishing mid-interaction; they drop out next visit.
-export function collectFocus(paths, pinned, progress, finished) {
+// `daily: false` leaves daily tasks out (path pages don't show them).
+export function collectFocus(paths, pinned, progress, finished, { daily = true } = {}) {
   const quests = [];
   const items = [];
   for (const p of paths) {
     for (const t of p.category.tasks) {
+      if (t.daily && !daily) continue;
       if (pinned[t.id] && !finished.has(t.id)) quests.push({ task: t, path: p });
     }
   }
@@ -33,6 +35,7 @@ export function collectFocus(paths, pinned, progress, finished) {
     for (const p of paths) {
       const parent = p.category.tasks.find((t) => t.id === taskId);
       if (!parent) continue;
+      if (parent.daily && !daily) break;
       const value = progress[taskId];
       const item = value?.items?.find((i) => i.id === itemId);
       if (item) items.push({ key, parent, item, value, path: p });

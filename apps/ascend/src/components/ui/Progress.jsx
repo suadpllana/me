@@ -4,8 +4,8 @@ export function ProgressRing({
   size = 56,
   stroke = 5,
   color = "var(--accent)",
-  track = "rgba(148, 170, 230, 0.12)",
-  glow = true,
+  track = "rgba(255, 255, 255, 0.1)",
+  glow = false,
   className = "",
   children,
   label,
@@ -36,7 +36,7 @@ export function ProgressRing({
             "--c": c,
             transition: "stroke-dashoffset 0.8s var(--ease-out-expo)",
             animation: "ring-fill 1.1s var(--ease-out-expo) backwards",
-            filter: glow && v > 0 ? `drop-shadow(0 0 5px ${color})` : undefined,
+            filter: glow && v > 0 ? "drop-shadow(1.5px 1.5px 0 #07051a)" : undefined,
             opacity: v > 0 ? 1 : 0,
           }}
         />
@@ -54,15 +54,14 @@ export function ProgressBar({
   height = 6,
   marker,
   markerLabel,
-  glow = true,
   className = "",
   label,
 }) {
   const v = Math.min(1, Math.max(0, value || 0));
   return (
     <div
-      className={`relative w-full rounded-full bg-[rgba(148,170,230,0.1)] ${className}`}
-      style={{ height }}
+      className={`relative w-full rounded-full bg-abyss border-2 border-edge overflow-hidden ${className}`}
+      style={{ height: height + 6 }}
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
@@ -73,15 +72,15 @@ export function ProgressBar({
         className="absolute inset-y-0 left-0 rounded-full origin-left"
         style={{
           width: `${v * 100}%`,
-          background: `linear-gradient(90deg, color-mix(in oklab, ${color} 55%, transparent), ${color})`,
-          boxShadow: glow && v > 0 ? `0 0 12px color-mix(in oklab, ${color} 70%, transparent)` : undefined,
+          background: `repeating-linear-gradient(-45deg, transparent 0 6px, rgba(255,255,255,0.28) 6px 12px), ${color}`,
+          boxShadow: v > 0 && v < 1 ? "inset -2px 0 0 #07051a" : undefined,
           transition: "width 0.7s var(--ease-out-expo)",
           animation: "bar-fill 1s var(--ease-out-expo) backwards",
         }}
       />
       {marker != null && (
         <div
-          className="absolute -top-1.5 -bottom-1.5 w-0.5 rounded-full bg-white/80 shadow-[0_0_6px_rgba(255,255,255,0.6)]"
+          className="absolute inset-y-0 w-[3px] bg-edge"
           style={{ left: `calc(${Math.min(1, Math.max(0, marker)) * 100}% - 1px)` }}
           title={markerLabel}
         />

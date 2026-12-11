@@ -3,7 +3,7 @@
 // the existing synced app state (progress, completion history, task
 // definitions) — nothing new is stored or synced, so every device computes
 // the exact same numbers and they can never drift apart.
-import { CATEGORIES, dayKey, isTaskComplete, mergeCategoryTasks, taskUnitCount } from "./tasks.js";
+import { CATEGORIES, dayKey, isTaskComplete, mergeCategoryTasks, shiftDay, taskUnitCount } from "./tasks.js";
 
 // XP awarded per action. Daily clears come from the completion history (so
 // past days are permanent); one-time quests and checklist items come from the
@@ -25,12 +25,12 @@ export const ATTRIBUTES = {
 
 // Hunter ranks, gated by level.
 export const RANKS = [
-  { id: "E", minLevel: 1, title: "Awakened", color: "#94a3b8" },
-  { id: "D", minLevel: 10, title: "Hunter", color: "#4ade80" },
-  { id: "C", minLevel: 20, title: "Elite Hunter", color: "#38bdf8" },
-  { id: "B", minLevel: 30, title: "Raid Leader", color: "#a78bfa" },
-  { id: "A", minLevel: 42, title: "Guild Master", color: "#fbbf24" },
-  { id: "S", minLevel: 55, title: "Shadow Monarch", color: "#f43f5e" },
+  { id: "E", minLevel: 1, title: "Awakened", color: "#8b86a8" },
+  { id: "D", minLevel: 10, title: "Hunter", color: "#2ec27e" },
+  { id: "C", minLevel: 20, title: "Elite Hunter", color: "#3aa8ff" },
+  { id: "B", minLevel: 30, title: "Raid Leader", color: "#9b5cff" },
+  { id: "A", minLevel: 42, title: "Guild Master", color: "#ffbe0b" },
+  { id: "S", minLevel: 55, title: "Shadow Monarch", color: "#ff4d6d" },
 ];
 
 // XP needed to advance from `level` to `level + 1` (120, 140, 160, …).
@@ -87,10 +87,7 @@ export function parseDayKey(key) {
   return new Date(y, m - 1, d);
 }
 
-export function shiftDay(key, delta) {
-  const date = parseDayKey(key);
-  return dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta));
-}
+export { shiftDay };
 
 // Whole days from key `a` to key `b` (b - a).
 export function daysBetween(a, b) {
@@ -244,76 +241,5 @@ export function buildGame(
     streak: { current: currentStreak, best: bestStreak, doneToday },
     habitStreaks,
     clears: { daily: dailyClears, oneTime: oneTimeClears, total: dailyClears + oneTimeClears },
-  };
-}
-
-// ── HISTORY (Stats page) ──
-// Day-by-day activity from the first logged day (or the journey start) to
-// today, plus the summaries the Stats page shows: per-habit consistency, the
-// habit rate for the last 7 finished days vs the 7 before, clears per path in
-// the last 30 days and every one-time milestone.
-export function buildHistory(completions, dailyTasks, today, startKey) {
-  const loggedKeys = Object.keys(completions).filter((k) => hasEntries(completions[k])).sort();
-  const first = loggedKeys[0] && loggedKeys[0] < startKey ? loggedKeys[0] : startKey;
-  const firstKey = first > today ? today : first;
-  const liveDaily = new Set(dailyTasks.map(({ task }) => task.id));
-
-  const days = [];
-  const milestones = [];
-  for (let key = firstKey; key <= today; key = shiftDay(key, 1)) {
-    const log = completions[key] ?? {};
-    let daily = 0;
-    let oneTime = 0;
-    let habitHits = 0;
-    for (const [id, entry] of Object.entries(log)) {
-      if (entry?.daily) {
-        daily++;
-        if (liveDaily.has(id)) habitHits++;
-      } else {
-        oneTime++;
-        milestones.push({ key, id, name: entry?.name ?? "Unknown quest", categoryId: entry?.categoryId });
-      }
-    }
-    days.push({ key, daily, oneTime, total: daily + oneTime, habitHits });
-  }
-  milestones.reverse();
-
-  // Consistency over the last 30 days (or fewer if the log is younger).
-  const span = Math.min(30, days.length);
-  const recent = days.slice(-span).map((d) => d.key);
-  const habits = dailyTasks.map(({ task, category }) => {
-    const hits = recent.filter((k) => completions[k]?.[task.id]).length;
-    return { task, category, rate: span ? hits / span : 0, hits, span };
-  });
-
-  // Habit rate over finished days only (today is still in progress).
-  const finished = days.slice(0, -1);
-  const rateOf = (win) =>
-    win.length && liveDaily.size
-      ? win.reduce((n, d) => n + d.habitHits, 0) / (win.length * liveDaily.size)
-      : null;
-  const last7 = finished.slice(-7);
-  const prev7 = finished.length >= 14 ? finished.slice(-14, -7) : [];
-
-  // Clears per path over the last 30 days.
-  const pathClears = {};
-  for (const key of recent) {
-    for (const entry of Object.values(completions[key] ?? {})) {
-      const id = entry?.categoryId;
-      if (id) pathClears[id] = (pathClears[id] ?? 0) + 1;
-    }
-  }
-
-  return {
-    days,
-    firstKey,
-    habits,
-    milestones,
-    pathClears,
-    span,
-    activeDays: days.filter((d) => d.total > 0).length,
-    rate7: rateOf(last7),
-    ratePrev7: prev7.length ? rateOf(prev7) : null,
-    spark: days.slice(-14).map((d) => d.total),
   };
 }

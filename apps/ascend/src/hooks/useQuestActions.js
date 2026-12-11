@@ -18,13 +18,13 @@ export function useQuestActions() {
   const toast = useToast();
 
   const update = useCallback(
-    (task, next, { anchor, accent = "#4da3ff" } = {}) => {
+    (task, next, { anchor, accent = "#5b6cff" } = {}) => {
       const prev = progress[task.id];
       setTask(task.id, next);
 
       const delta = taskXp(task, next) - taskXp(task, prev);
       if (anchor && delta > 0) burst(anchor, { color: accent, text: `+${delta} XP` });
-      else if (anchor && delta < 0) burst(anchor, { color: "#7584a8", text: `−${-delta} XP` });
+      else if (anchor && delta < 0) burst(anchor, { color: "#8b86a8", text: `−${-delta} XP` });
       if (delta > 0) navigator.vibrate?.(12);
 
       const undo = { label: "Undo", onClick: () => setTask(task.id, prev) };
@@ -37,7 +37,7 @@ export function useQuestActions() {
           title: "Marked no profit",
           message: `${task.name} stays cleared, earned nothing`,
           icon: Ban,
-          accent: "#94a3b8",
+          accent: "#8b86a8",
           action: undo,
         });
       }

@@ -9,7 +9,9 @@ import TopBar from "./components/layout/TopBar";
 import BottomNav from "./components/layout/BottomNav";
 import HomePage from "./pages/HomePage";
 import CategoryPage from "./pages/CategoryPage";
-import StatsPage from "./pages/StatsPage";
+import DailyPage from "./pages/DailyPage";
+import Snowfall from "./components/xmas/Snowfall";
+import ChristmasLights from "./components/xmas/ChristmasLights";
 
 // Jump back to the top whenever the route changes (the router otherwise keeps
 // the previous scroll position).
@@ -28,13 +30,17 @@ export default function SoloLevel() {
         <ToastProvider>
           <FxProvider>
             <ScrollToTop />
+            <Snowfall />
             <Sidebar />
             <div className="min-h-dvh lg:pl-[272px]">
               <TopBar />
-              <main className="mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:px-10 pt-5 lg:pt-[calc(2.25rem+env(safe-area-inset-top,0px))] pb-[calc(var(--nav-h)+var(--safe-bottom)+28px)] lg:pb-16">
+              <ChristmasLights className="mx-auto max-w-[1120px] px-2 sm:px-4 lg:px-8 -mb-3 lg:pt-[env(safe-area-inset-top,0px)]" />
+              <main className="mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:px-10 pt-2 lg:pt-4 pb-[calc(var(--nav-h)+var(--safe-bottom)+28px)] lg:pb-16">
                 <Routes>
                   <Route path="/" element={<HomePage />} />
-                  <Route path="/stats" element={<StatsPage />} />
+                  <Route path="/daily" element={<DailyPage />} />
+                  <Route path="/planner" element={<Navigate to="/daily" replace />} />
+                  <Route path="/stats" element={<Navigate to="/" replace />} />
                   <Route path="/:id" element={<CategoryPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>

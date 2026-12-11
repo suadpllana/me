@@ -40,7 +40,7 @@ export default function LevelUpOverlay({ from, to, rank, rankUp, burst, onClose 
       style={{ "--accent": rank.color }}
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-[#02040a]/85 backdrop-blur-md animate-fade" />
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-md animate-fade" />
       <div
         aria-hidden="true"
         className="absolute left-1/2 top-1/2 w-[160vmax] h-[160vmax] -translate-x-1/2 -translate-y-1/2 opacity-60"
@@ -57,10 +57,10 @@ export default function LevelUpOverlay({ from, to, rank, rankUp, burst, onClose 
         className="relative sys-panel sys-edge sys-brackets w-full max-w-sm text-center px-6 pt-6 pb-5 animate-pop"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="sys-title text-(--accent)">[ System notification ]</p>
+        <p className="sys-title text-(--accent-ink)">[ System notification ]</p>
         <h2
           id="level-up-title"
-          className="mt-3 font-brand text-[40px] leading-none font-black italic shimmer-text"
+          className="mt-3 font-brand text-[40px] leading-none shimmer-text"
           style={{ animation: "level-in 0.9s var(--ease-out-expo) both, shimmer 3s linear infinite" }}
         >
           LEVEL UP!
@@ -71,10 +71,10 @@ export default function LevelUpOverlay({ from, to, rank, rankUp, burst, onClose 
             <div className="sys-title text-[10px]">Level</div>
             <div className="font-display text-3xl font-bold tabular">{from}</div>
           </div>
-          <ChevronsRight className="w-7 h-7 text-(--accent) animate-pulse" aria-hidden="true" />
+          <ChevronsRight className="w-7 h-7 text-(--accent-ink) animate-pulse" aria-hidden="true" />
           <div>
-            <div className="sys-title text-[10px] text-(--accent)">Level</div>
-            <div className="font-display text-5xl font-bold tabular text-white text-glow">{to}</div>
+            <div className="sys-title text-[10px] text-(--accent-ink)">Level</div>
+            <div className="font-display text-5xl font-bold tabular text-ink text-glow">{to}</div>
           </div>
         </div>
 
@@ -82,7 +82,7 @@ export default function LevelUpOverlay({ from, to, rank, rankUp, burst, onClose 
           <RankEmblem rank={rank} size={rankUp ? 88 : 64} />
           {rankUp ? (
             <p className="text-sm text-ink-2 leading-snug">
-              <span className="block font-display text-base font-bold uppercase tracking-[0.12em] text-(--accent)">
+              <span className="block font-display text-base font-bold uppercase tracking-[0.12em] text-(--accent-ink)">
                 Rank up!
               </span>
               You are now {article(rank.id)} {rank.id}-Rank <span className="text-ink font-semibold">{rank.title}</span>.
@@ -106,7 +106,7 @@ export default function LevelUpOverlay({ from, to, rank, rankUp, burst, onClose 
           ref={buttonRef}
           type="button"
           onClick={onClose}
-          className="mt-6 w-full h-12 rounded-xl bg-(--accent) text-void font-display text-base font-bold tracking-wider uppercase shadow-[0_0_28px_color-mix(in_oklab,var(--accent)_55%,transparent)] hover:brightness-110 transition"
+          className="mt-6 w-full h-12 rounded-xl bg-(--accent) text-onfill toon-btn font-display text-base font-bold tracking-wider uppercase hover:brightness-110 transition"
         >
           Continue
         </button>

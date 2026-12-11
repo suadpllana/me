@@ -69,15 +69,15 @@ export default function Modal({
   const maxW = size === "sm" ? "sm:max-w-sm" : size === "lg" ? "sm:max-w-lg" : "sm:max-w-md";
   const iconTone =
     tone === "danger"
-      ? "bg-red-500/15 text-red-400 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.3)]"
-      : "bg-(--accent)/15 text-(--accent) shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_35%,transparent)]";
+      ? "bg-red-500/15 text-red-400 toon-chip"
+      : "bg-(--accent)/15 text-(--accent-ink) toon-chip";
 
   return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4"
       style={accent ? { "--accent": accent } : undefined}
     >
-      <div className="absolute inset-0 bg-[#02040a]/70 backdrop-blur-sm animate-fade" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade" onClick={onClose} />
       <div
         ref={panelRef}
         role="dialog"
@@ -88,7 +88,7 @@ export default function Modal({
         className={`sys-panel sys-edge relative w-full ${maxW} max-h-[92dvh] overflow-y-auto outline-none rounded-b-none sm:rounded-[18px] animate-sheet sm:animate-pop px-5 pt-3 sm:pt-5 pb-[calc(1.25rem+var(--safe-bottom))] sm:pb-5 bg-panel`}
       >
         {/* grab handle (phones) */}
-        <div className="sm:hidden mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" aria-hidden="true" />
+        <div className="sm:hidden mx-auto mb-3 h-1 w-10 rounded-full bg-ink/15" aria-hidden="true" />
 
         {(title || Icon) && (
           <div className="flex items-start gap-3 pr-9">
@@ -115,7 +115,7 @@ export default function Modal({
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="absolute right-3 top-3 sm:top-4 grid place-items-center w-9 h-9 rounded-lg text-ink-3 hover:text-ink hover:bg-white/[0.06] transition-colors"
+          className="absolute right-3 top-3 sm:top-4 grid place-items-center w-9 h-9 rounded-lg text-ink-3 hover:text-ink hover:bg-ink/[0.06] transition-colors"
         >
           <X className="w-[18px] h-[18px]" />
         </button>

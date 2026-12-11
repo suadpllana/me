@@ -3,6 +3,7 @@ import {
   collectDailyTaskIds,
   dayKey,
   isTaskComplete,
+  nextResetAt,
   mergeAllTasks,
   resetDailyProgress,
   seedDefaultItems,
@@ -97,7 +98,7 @@ export function ProgressProvider({ children }) {
     if (result.seeded !== seededRef.current) setSeeded(result.seeded);
   }, [setProgress, setSeeded]);
 
-  // Clear daily tasks' progress whenever the local day rolls over. Runs on
+  // Clear daily tasks' progress whenever the day rolls over (Kosovo time). Runs on
   // mount and again at the next midnight (and on tab focus, in case the device
   // slept past midnight). Uses the live customTasks/taskEdits so custom and
   // edited daily tasks are included.
@@ -112,24 +113,20 @@ export function ProgressProvider({ children }) {
 
     runReset();
 
-    // Schedule a reset just after the next local midnight.
-    const now = new Date();
-    const nextMidnight = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + 1,
-      0,
-      0,
-      5 // 5s past midnight to avoid edge timing
-    );
-    const timer = setTimeout(runReset, nextMidnight.getTime() - now.getTime());
+    // Schedule a reset just after the next midnight in Kosovo (5s past, to
+    // avoid edge timing).
+    const timer = setTimeout(runReset, nextResetAt() - Date.now() + 5000);
 
+    // Phones often skip "focus" when an app comes back from the background.
     const onFocus = () => runReset();
+    const onVisible = () => document.visibilityState === "visible" && runReset();
     window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [lastDailyReset, setProgress, setLastDailyReset]);
 
@@ -248,32 +245,38 @@ export function ProgressProvider({ children }) {
     [setCustomTasks, setHiddenTasks, setProgress, setPinned, setNotes]
   );
 
-  // Edit a task's name and/or type. `changes` = { name?, type? }.
-  // Custom tasks are updated in place; built-in tasks get an override.
+  // Edit a task's name, type and/or category. `changes` = { name?, type?,
+  // categoryId? }. Custom tasks are updated in place (or moved to the new
+  // category's list); built-in tasks get an override, and a category change is
+  // stored there too (mergeCategoryTasks files the task under it).
   // When the type changes we clear stored progress (the value shape differs
   // between a check boolean and a checklist object).
   const editTask = useCallback(
     (categoryId, taskId, isCustom, changes, typeChanged) => {
+      const { categoryId: target, ...rest } = changes;
+      const moving = !!target && target !== categoryId;
       if (isCustom) {
-        setCustomTasks((prev) => ({
-          ...prev,
-          [categoryId]: (prev[categoryId] ?? []).map((t) =>
-            t.id === taskId
-              ? {
-                  ...t,
-                  ...changes,
-                  // a checklist needs a target; keep existing or default to 1
-                  ...(changes.type === "checklist" && t.type !== "checklist"
-                    ? { target: t.target ?? 1 }
-                    : {}),
-                }
-              : t
-          ),
-        }));
+        setCustomTasks((prev) => {
+          const list = prev[categoryId] ?? [];
+          const current = list.find((t) => t.id === taskId);
+          if (!current) return prev;
+          const updated = {
+            ...current,
+            ...rest,
+            // a checklist needs a target; keep existing or default to 1
+            ...(rest.type === "checklist" && current.type !== "checklist" ? { target: current.target ?? 1 } : {}),
+          };
+          if (!moving) return { ...prev, [categoryId]: list.map((t) => (t.id === taskId ? updated : t)) };
+          return {
+            ...prev,
+            [categoryId]: list.filter((t) => t.id !== taskId),
+            [target]: [...(prev[target] ?? []), updated],
+          };
+        });
       } else {
         setTaskEdits((prev) => ({
           ...prev,
-          [taskId]: { ...prev[taskId], ...changes },
+          [taskId]: { ...prev[taskId], ...rest, ...(moving ? { categoryId: target } : {}) },
         }));
       }
       if (typeChanged) {

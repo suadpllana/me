@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useParams, useSearchParams } from "react-router-dom";
-import { Crosshair, Info, Plus, Repeat, ScrollText, Search, Trophy, X } from "lucide-react";
-import { CATEGORY_MAP, isTaskComplete } from "../data/tasks";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { CalendarCheck, Crosshair, Info, Plus, ScrollText, Search, Trophy, X } from "lucide-react";
+import { CATEGORY_MAP, isTaskComplete, newTaskId } from "../data/tasks";
 import { useGame } from "../hooks/game-context";
 import { useCustomTasks, usePinned, useProgress } from "../hooks/useLocalStorage";
 import { useToast } from "../components/feedback/toast-context";
@@ -25,7 +25,7 @@ export default function CategoryRoute() {
 
 function Stat({ label, value, sub }) {
   return (
-    <div className="rounded-xl border border-edge/80 bg-abyss/50 px-3 py-2.5 min-w-0">
+    <div className="rounded-xl border-2 border-edge/80 bg-abyss/50 px-3 py-2.5 min-w-0">
       <p className="sys-title text-[10px] text-ink-3 truncate">{label}</p>
       <p className="mt-1 font-display text-lg font-bold text-ink tabular leading-none truncate">
         {value}
@@ -48,7 +48,7 @@ function Section({ icon, title, right, children, id }) {
 
 function EmptyNote({ children }) {
   return (
-    <p className="rounded-2xl border border-dashed border-edge bg-panel/30 px-4 py-5 text-sm text-ink-3 text-center">
+    <p className="rounded-2xl border-2 border-dashed border-ink-3/50 bg-panel/30 px-4 py-5 text-sm text-ink-3 text-center">
       {children}
     </p>
   );
@@ -116,20 +116,19 @@ function CategoryPage({ id }) {
   }, []);
 
   const customIds = new Set((customTasks[id] ?? []).map((t) => t.id));
-  const tasks = category.tasks;
+  // Daily tasks are managed on the Daily page, not here.
+  const tasks = category.tasks.filter((t) => !t.daily);
   // Sections are sorted by what was cleared when you arrived: a quest you
   // clear (or reopen) now stays where it is — showing its new state, one tap
   // from undo — and moves to its new section on your next visit.
   const wasCleared = (t) => clearedOnArrival.has(t.id);
-  const inFocus = (t) => pinned[t.id] && !focusFinished.has(t.id);
 
-  const focusCount = collectFocus([path], pinned, progress, focusFinished).count;
-  const dailyTasks = tasks.filter((t) => t.daily && !inFocus(t));
+  const focusCount = collectFocus([path], pinned, progress, focusFinished, { daily: false }).count;
   const activeQuests = tasks
-    .filter((t) => !t.daily && !wasCleared(t) && !pinned[t.id])
+    .filter((t) => !wasCleared(t) && !pinned[t.id])
     .sort((a, b) => (a.type === "check" ? 0 : 1) - (b.type === "check" ? 0 : 1));
   const clearedQuests = tasks
-    .filter((t) => !t.daily && wasCleared(t))
+    .filter((t) => wasCleared(t))
     .sort((a, b) => (progress[a.id] === "no-profit" ? 1 : 0) - (progress[b.id] === "no-profit" ? 1 : 0));
 
   const q = query.trim().toLowerCase();
@@ -152,7 +151,7 @@ function CategoryPage({ id }) {
         onTogglePin={() => togglePin(task.id)}
         onDelete={() => {
           deleteTask(id, task.id, customIds.has(task.id));
-          toast({ message: `Deleted “${task.name}”`, accent: "#94a3b8" });
+          toast({ message: `Deleted “${task.name}”`, accent: "#8b86a8" });
         }}
         onEdit={(changes) => {
           editTask(id, task.id, customIds.has(task.id), changes, changes.type !== task.type);
@@ -163,13 +162,13 @@ function CategoryPage({ id }) {
     </li>
   );
 
-  const addQuest = ({ name, type, daily }) => {
-    const newId = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const addQuest = ({ name, type }) => {
+    const newId = newTaskId();
     const base =
       type === "checklist"
         ? { id: newId, type: "checklist", name, target: 1 }
         : { id: newId, type: "check", name };
-    addCustomTask(id, daily ? { ...base, daily: true } : base);
+    addCustomTask(id, base);
     setAdding(false);
     setQuery("");
     setFilter("all");
@@ -180,7 +179,6 @@ function CategoryPage({ id }) {
   const show = (section) => filter === "all" || filter === section;
   const filterOptions = [
     { value: "all", label: "All", count: tasks.length },
-    ...(tasks.some((t) => t.daily) ? [{ value: "daily", label: "Daily", count: tasks.filter((t) => t.daily).length }] : []),
     { value: "active", label: "Active", count: focusCount + activeQuests.length },
     { value: "cleared", label: "Cleared", count: clearedQuests.length },
   ];
@@ -193,7 +191,7 @@ function CategoryPage({ id }) {
           <Glow color={accent} opacity={0.18} className="-top-24 -right-12 w-72 h-72" />
         </div>
         <div className="relative flex items-center gap-4">
-          <span className="grid place-items-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-(--accent)/12 text-(--accent) shrink-0 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_40%,transparent),0_0_32px_-8px_var(--accent)]">
+          <span className="grid place-items-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-(--accent) text-onfill toon-chip shrink-0 toon-chip">
             <PathIcon id={id} className="w-7 h-7 sm:w-8 sm:h-8" />
           </span>
           <div className="min-w-0 flex-1">
@@ -201,23 +199,19 @@ function CategoryPage({ id }) {
               <span className="hidden sm:inline">Trains {path.attribute.name} · </span>
               {path.attribute.short} {path.stat}
             </p>
-            <h1 className="mt-0.5 font-display text-3xl sm:text-4xl font-bold text-(--accent) text-glow leading-none">
+            <h1 className="mt-0.5 font-display text-3xl sm:text-4xl font-bold text-(--accent-ink) text-glow leading-none">
               {category.name}
             </h1>
             <p className="mt-1.5 text-sm text-ink-2 truncate">{category.tagline}</p>
           </div>
           <ProgressRing value={path.journey.pct / 100} size={76} stroke={7} label={`${category.name} ${path.journey.pct}% complete`}>
-            <span className="font-display text-lg font-bold text-white tabular">{path.journey.pct}%</span>
+            <span className="font-display text-lg font-bold text-ink tabular">{path.journey.pct}%</span>
           </ProgressRing>
         </div>
         <div className="relative mt-5 grid grid-cols-3 gap-2">
           <Stat label="Quests" value={path.cleared} sub={path.quests} />
           <Stat label="Steps" value={path.journey.done} sub={path.journey.total} />
-          {path.daily.total > 0 ? (
-            <Stat label="Today" value={path.daily.done} sub={path.daily.total} />
-          ) : (
-            <Stat label="XP earned" value={path.xp.toLocaleString("en-US")} />
-          )}
+          <Stat label="XP earned" value={path.xp.toLocaleString("en-US")} />
         </div>
       </Panel>
 
@@ -234,14 +228,14 @@ function CategoryPage({ id }) {
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
               placeholder="Search quests & items…"
               aria-label={`Search ${category.name} quests`}
-              className="w-full h-11 rounded-xl border border-edge bg-panel/60 pl-10 pr-10 text-sm text-ink placeholder:text-ink-3/80 focus:outline-none focus:border-(--accent)/60 transition-colors [&::-webkit-search-cancel-button]:hidden"
+              className="w-full h-11 rounded-xl border-2 border-edge bg-panel/60 pl-10 pr-10 text-sm text-ink placeholder:text-ink-3/80 focus:outline-none focus:border-(--accent)/60 transition-colors [&::-webkit-search-cancel-button]:hidden"
             />
             {searching && (
               <button
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setQuery("")}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-lg text-ink-3 hover:text-ink hover:bg-white/[0.06] transition-colors"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-lg text-ink-3 hover:text-ink hover:bg-ink/[0.06] transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -250,7 +244,7 @@ function CategoryPage({ id }) {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="shrink-0 inline-flex items-center gap-2 h-11 px-4 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-void shadow-[0_0_22px_-4px_var(--accent)] hover:brightness-110 transition"
+            className="shrink-0 inline-flex items-center gap-2 h-11 px-4 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-onfill toon-btn hover:brightness-110 transition"
             title="New quest (N)"
           >
             <Plus className="w-4 h-4" strokeWidth={2.75} aria-hidden="true" />
@@ -260,6 +254,19 @@ function CategoryPage({ id }) {
         </div>
         {!searching && (
           <Segmented value={filter} onChange={setFilter} options={filterOptions} label="Filter quests" className="self-start max-w-full" />
+        )}
+        {path.daily.total > 0 && !searching && (
+          <p className="flex items-start gap-2 px-1 text-xs text-ink-3 leading-relaxed">
+            <CalendarCheck className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              {path.daily.total} daily task{path.daily.total === 1 ? "" : "s"} count towards {category.name}. Manage
+              them on the{" "}
+              <Link to="/daily" className="text-ink-2 underline decoration-2 underline-offset-2 hover:text-ink">
+                Daily page
+              </Link>
+              .
+            </span>
+          </p>
         )}
         {id === "money" && !searching && (
           <p className="flex items-start gap-2 px-1 text-xs text-ink-3 leading-relaxed">
@@ -280,7 +287,7 @@ function CategoryPage({ id }) {
           ) : (
             <ul className="flex flex-col gap-2">
               {results.map((t) =>
-                renderTask(t, { showDaily: true, forceOpen: !t.name.toLowerCase().includes(q) && itemMatches(t) })
+                renderTask(t, { forceOpen: !t.name.toLowerCase().includes(q) && itemMatches(t) })
               )}
             </ul>
           )}
@@ -291,22 +298,7 @@ function CategoryPage({ id }) {
         <div className="flex flex-col gap-7 animate-rise [animation-delay:120ms]">
           {show("active") && focusCount > 0 && (
             <Section id="focus-title" icon={Crosshair} title="Focus" right={<span className="font-mono text-xs text-ink-3">{focusCount}</span>}>
-              <FocusList pathIds={[id]} variant="list" manage finished={focusFinished} />
-            </Section>
-          )}
-
-          {show("daily") && dailyTasks.length > 0 && (
-            <Section
-              id="daily-title"
-              icon={Repeat}
-              title="Daily habits"
-              right={
-                <span className="font-mono text-xs text-ink-3 tabular">
-                  {path.daily.done}/{path.daily.total} today
-                </span>
-              }
-            >
-              <ul className="flex flex-col gap-2">{dailyTasks.map((t) => renderTask(t))}</ul>
+              <FocusList pathIds={[id]} variant="list" manage finished={focusFinished} daily={false} />
             </Section>
           )}
 

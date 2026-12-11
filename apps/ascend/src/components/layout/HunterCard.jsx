@@ -10,7 +10,7 @@ export default function HunterCard() {
   return (
     <Link
       to="/"
-      className="block rounded-2xl border border-edge bg-abyss/60 p-3.5 hover:border-edge-hi transition-colors"
+      className="block rounded-2xl border-2 border-edge bg-panel p-3.5 toon-card"
       style={{ "--accent": rank.color }}
       aria-label={`Level ${xp.level}, ${rank.id}-Rank ${rank.title}`}
     >
@@ -19,9 +19,9 @@ export default function HunterCard() {
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-1.5">
             <span className="font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">Lv</span>
-            <span className="font-display text-2xl font-bold text-white tabular leading-none">{xp.level}</span>
+            <span className="font-display text-2xl font-bold text-ink tabular leading-none">{xp.level}</span>
           </div>
-          <p className="text-[13px] font-medium text-(--accent) truncate mt-0.5">{rank.title}</p>
+          <p className="text-[13px] font-medium text-(--accent-ink) truncate mt-0.5">{rank.title}</p>
         </div>
       </div>
       <ProgressBar value={xp.pct} height={5} className="mt-3" label="XP to next level" />

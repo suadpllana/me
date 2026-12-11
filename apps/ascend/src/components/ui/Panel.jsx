@@ -1,5 +1,6 @@
-// A "System window": translucent glass panel with a glowing top edge and
-// optional HUD corner brackets. `accent` tints the border, glow and brackets.
+// A cartoon card with a strip of accent tape, an optional star sticker
+// (`brackets`) and, on raised cards, a cap of snow along the top edge.
+// `accent` tints the card.
 export default function Panel({
   as = "section",
   accent,
@@ -23,6 +24,7 @@ export default function Panel({
     .join(" ");
   return (
     <Tag className={classes} style={accent ? { "--accent": accent, ...style } : style} {...rest}>
+      {!flat && <span aria-hidden="true" className="snow-cap" />}
       {children}
     </Tag>
   );
@@ -34,9 +36,9 @@ export function PanelTitle({ children, icon: Icon, right, className = "", id }) 
     <div className={`flex items-center justify-between gap-3 ${className}`}>
       <h2 id={id} className="sys-title flex items-center gap-2 min-w-0">
         {Icon ? (
-          <Icon className="w-4 h-4 shrink-0 text-(--accent)" strokeWidth={2.2} aria-hidden="true" />
+          <Icon className="w-4 h-4 shrink-0 text-(--accent-ink)" strokeWidth={2.2} aria-hidden="true" />
         ) : (
-          <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-(--accent) shadow-[0_0_8px_var(--accent)] shrink-0" />
+          <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-(--accent) shrink-0" />
         )}
         <span className="truncate">{children}</span>
       </h2>

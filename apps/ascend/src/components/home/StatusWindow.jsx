@@ -16,18 +16,18 @@ const fmt = new Intl.NumberFormat("en-US");
 function HowXpWorks({ onClose }) {
   const { nextRank } = useGame();
   return (
-    <Modal open onClose={onClose} icon={Info} title="How leveling works" accent="#4da3ff">
+    <Modal open onClose={onClose} icon={Info} title="How leveling works" accent="#5b6cff">
       <ul className="flex flex-col gap-2.5 text-sm">
         {[
           ["Daily habit cleared", XP_RULES.daily, "each day"],
           ["Checklist item ticked", XP_RULES.item, "one-time lists"],
           ["Quest fully cleared", XP_RULES.quest, "bonus"],
         ].map(([label, xp, note]) => (
-          <li key={label} className="flex items-center justify-between gap-3 rounded-xl border border-edge bg-abyss/50 px-3.5 py-2.5">
+          <li key={label} className="flex items-center justify-between gap-3 rounded-xl border-2 border-edge bg-abyss/50 px-3.5 py-2.5">
             <span className="text-ink">
               {label} <span className="text-ink-3">· {note}</span>
             </span>
-            <span className="font-display font-bold text-(--accent) tabular">+{xp} XP</span>
+            <span className="font-display font-bold text-(--accent-ink) tabular">+{xp} XP</span>
           </li>
         ))}
       </ul>
@@ -55,21 +55,21 @@ export default function StatusWindow() {
   const [showHelp, setShowHelp] = useState(false);
 
   return (
-    <Panel accent="#4da3ff" brackets className="p-5 sm:p-6" aria-labelledby="status-title">
+    <Panel accent="#5b6cff" brackets className="p-5 sm:p-6" aria-labelledby="status-title">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
         <Glow color={rank.color} opacity={0.14} className="-top-28 -left-20 w-80 h-80" />
-        <Glow color="#4da3ff" opacity={0.12} className="-bottom-32 right-10 w-96 h-72" />
+        <Glow color="#5b6cff" opacity={0.12} className="-bottom-32 right-10 w-96 h-72" />
       </div>
 
       <div className="relative flex items-center justify-between gap-3">
         <h1 id="status-title" className="sys-title flex items-center gap-2">
-          <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-(--accent) shadow-[0_0_8px_var(--accent)]" />
+          <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-(--accent)" />
           Status
         </h1>
         <button
           type="button"
           onClick={() => setShowHelp(true)}
-          className="flex items-center gap-1.5 h-8 px-2.5 -mr-1.5 rounded-lg text-xs font-medium text-ink-3 hover:text-ink hover:bg-white/[0.05] transition-colors"
+          className="flex items-center gap-1.5 h-8 px-2.5 -mr-1.5 rounded-lg text-xs font-medium text-ink-3 hover:text-ink hover:bg-ink/[0.05] transition-colors"
         >
           <Info className="w-3.5 h-3.5" aria-hidden="true" />
           How XP works
@@ -83,7 +83,7 @@ export default function StatusWindow() {
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline gap-2">
               <span className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-ink-3">Level</span>
-              <span className="font-display text-5xl sm:text-6xl font-bold text-white tabular leading-none text-glow">
+              <span className="font-display text-5xl sm:text-6xl font-bold text-ink tabular leading-none text-glow">
                 {xp.level}
               </span>
             </div>
@@ -105,9 +105,9 @@ export default function StatusWindow() {
 
         {/* Journey ring + countdown */}
         <div className="flex items-center gap-5 md:pl-6 md:border-l md:border-edge/80">
-          <ProgressRing value={journey.pct / 100} size={104} stroke={8} color="#4da3ff" label={`Journey ${journey.pct}% complete`}>
+          <ProgressRing value={journey.pct / 100} size={104} stroke={8} color="#5b6cff" label={`Journey ${journey.pct}% complete`}>
             <div className="text-center leading-none">
-              <div className="font-display text-2xl font-bold text-white tabular">{journey.pct}%</div>
+              <div className="font-display text-2xl font-bold text-ink tabular">{journey.pct}%</div>
               <div className="mt-1 font-display text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-3">
                 Journey
               </div>
@@ -124,10 +124,10 @@ export default function StatusWindow() {
             <Link
               to={`/${p.id}`}
               title={`${p.attribute.name} — earned from ${p.category.name} quests`}
-              className="flex flex-col items-center gap-1 rounded-xl border border-edge/80 bg-abyss/50 px-1 py-2.5 hover:border-(--accent)/50 hover:bg-(--accent)/[0.06] transition-colors"
+              className="flex flex-col items-center gap-1 rounded-xl border-2 border-edge/80 bg-abyss/50 px-1 py-2.5 hover:border-(--accent)/50 hover:bg-(--accent)/[0.06] transition-colors"
             >
-              <PathIcon id={p.id} className="w-4 h-4 text-(--accent)" />
-              <span className="font-display text-lg sm:text-xl font-bold text-white tabular leading-none">{p.stat}</span>
+              <PathIcon id={p.id} className="w-4 h-4 text-(--accent-ink)" />
+              <span className="font-display text-lg sm:text-xl font-bold text-ink tabular leading-none">{p.stat}</span>
               <span className="font-display text-[10px] sm:text-[11px] font-semibold tracking-[0.14em] text-ink-3">
                 {p.attribute.short}
               </span>
@@ -148,7 +148,7 @@ export default function StatusWindow() {
           {streak.current > 0 ? (
             <span>
               <span className="font-semibold text-ink tabular">{streak.current}</span>-day streak
-              {!streak.doneToday && <span className="text-orange-300/90"> · clear a quest today to keep it</span>}
+              {!streak.doneToday && <span className="text-orange-400/90"> · clear a quest today to keep it</span>}
             </span>
           ) : (
             <span>No streak yet · clear a quest to start one</span>

@@ -8,6 +8,8 @@ import FocusList from "../components/home/FocusList";
 import PacePanel from "../components/home/PacePanel";
 import PathCard from "../components/home/PathCard";
 import { PanelTitle } from "../components/ui/Panel";
+import ChristmasTree from "../components/xmas/ChristmasTree";
+import ChristmasCountdown from "../components/xmas/ChristmasCountdown";
 
 function greeting(hour) {
   if (hour < 5) return "Still up";
@@ -39,12 +41,16 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
-      <header className="animate-rise">
-        <p className="sys-title text-[11px] text-ink-3">{dateLabel}</p>
-        <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-ink">{greeting(date.getHours())}, Hunter.</h1>
-        <p className="mt-1.5 text-sm sm:text-[15px] text-ink-2">
-          <span className="font-display font-semibold text-system">[System]</span> {systemLine(game)}
-        </p>
+      <header className="animate-rise flex items-end gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="sys-title text-[11px] text-ink-3">{dateLabel}</p>
+          <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-ink">{greeting(date.getHours())}, Hunter.</h1>
+          <p className="mt-1.5 text-sm sm:text-[15px] text-ink-2">
+            <span className="font-display font-semibold text-system">[System]</span> {systemLine(game)}
+          </p>
+          <ChristmasCountdown className="mt-3" />
+        </div>
+        <ChristmasTree className="w-20 sm:w-24 shrink-0 lg:hidden -mb-1" />
       </header>
 
       <div className="animate-rise [animation-delay:60ms]">

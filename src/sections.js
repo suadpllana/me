@@ -2,8 +2,8 @@
 // scripts/build.mjs); `path` is the shell URL for the tab.
 //
 // The hosted app's own route travels in the shell URL's hash, e.g.
-// /entertainment#/movies shows /app/vault/movies and /self-improvement#/stats
-// shows /app/ascend/#/stats. Keeping it in the hash means every shell URL maps
+// /entertainment#/movies shows /app/vault/movies and /self-improvement#/daily
+// shows /app/ascend/#/daily. Keeping it in the hash means every shell URL maps
 // to a real file, so deep links and refreshes work without server rewrites.
 // `router` says how the app routes: 'hash' (HashRouter) or 'path' (BrowserRouter).
 export const SECTIONS = [
@@ -47,7 +47,7 @@ export function sectionForPath(pathname) {
   )
 }
 
-// The app route ("/movies", "/stats", "" for the app's home) in a shell URL.
+// The app route ("/movies", "/daily", "" for the app's home) in a shell URL.
 // Also accepts the path form /entertainment/movies (used by older links).
 export function routeFromShell(section, { pathname, search, hash }) {
   if (hash.length > 1) return normalize(hash.slice(1))

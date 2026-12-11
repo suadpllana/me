@@ -23,7 +23,7 @@ netlify.toml      build settings, functions, optional SPA fallbacks
 
 Each tab shows its app in a same-origin frame that stays alive while you
 switch tabs. The app's own route is mirrored into the address bar's hash, so
-`/entertainment#/books` or `/self-improvement#/stats` can be bookmarked and
+`/entertainment#/books` or `/self-improvement#/daily` can be bookmarked and
 refreshed. Every tab has a real `index.html`, so the site works on any static
 host without rewrite rules.
 
@@ -32,6 +32,16 @@ Changes made to the copied apps:
 - Vite `base` set to `/app/<name>/` (and `BrowserRouter basename` for Vault).
 - Sync endpoint changed to `/.netlify/functions/ascend-sync` / `vault-sync`.
 - Ascend's "Media tracker" link opens the Entertainment tab instead of the old site.
+- Ascend has a cozy Christmas skin on top of its dark cartoon look: falling snow, a snowdrift,
+  fairy lights, snow-capped cards, Christmas trees and a "sleeps till Christmas" chip
+  (`apps/ascend/src/components/xmas/`). Daily tasks reset at 12 AM Kosovo time
+  (Europe/Belgrade) whatever the device's time zone.
+- Ascend has a dark cartoon look (night-purple page, black outlines, hard shadows, Fredoka /
+  Nunito / Luckiest Guy fonts) and a **Daily** page (`/self-improvement#/daily`)
+  in place of the old Stats page: every daily habit in one list, each tagged
+  with its path. Daily tasks are added, edited (including moving to another
+  path) and deleted only there; path pages list one-time quests. Plus monthly goals that spread every open one-time goal over
+  the months left before 1 July 2027 (math in `apps/ascend/src/data/plan.js`).
 
 ## Writing opinions
 

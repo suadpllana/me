@@ -50,7 +50,7 @@ export default function SyncModal({ onClose }) {
       open
       onClose={onClose}
       icon={Cloud}
-      accent="#4da3ff"
+      accent="#5b6cff"
       title="Cross-device sync"
       description={
         key
@@ -63,13 +63,13 @@ export default function SyncModal({ onClose }) {
           <div>
             <p className="sys-title text-[11px] mb-2">Your sync code</p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 min-w-0 truncate rounded-xl border border-edge bg-void/70 px-3.5 h-12 flex items-center font-mono text-base text-system-hi tracking-wider select-all">
+              <code className="flex-1 min-w-0 truncate rounded-xl border-2 border-edge bg-void/70 px-3.5 h-12 flex items-center font-mono text-base text-system-hi tracking-wider select-all">
                 {key}
               </code>
               <button
                 type="button"
                 onClick={copyCode}
-                className="shrink-0 inline-flex items-center gap-2 h-12 px-4 rounded-xl border border-edge-hi/70 text-sm font-semibold text-ink hover:bg-white/[0.06] transition-colors"
+                className="shrink-0 inline-flex items-center gap-2 h-12 px-4 rounded-xl border-2 border-edge-hi/70 text-sm font-semibold text-ink hover:bg-ink/[0.06] transition-colors"
               >
                 <Copy className="w-4 h-4" aria-hidden="true" />
                 Copy
@@ -77,7 +77,7 @@ export default function SyncModal({ onClose }) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-edge bg-abyss/60 px-3.5 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-edge bg-abyss/60 px-3.5 py-3">
             <span className="flex items-center gap-2.5 text-sm text-ink-2 min-w-0">
               <span
                 className={`inline-block w-2.5 h-2.5 rounded-full shrink-0 ${status === "syncing" ? "animate-pulse" : ""}`}
@@ -112,14 +112,14 @@ export default function SyncModal({ onClose }) {
             <button
               type="button"
               onClick={disconnect}
-              className="h-10 px-3 rounded-lg text-sm font-semibold text-red-300 hover:bg-red-500/10 transition-colors"
+              className="h-10 px-3 rounded-lg text-sm font-semibold text-red-400 hover:bg-red-500/10 transition-colors"
             >
               Turn off sync
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="h-10 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-system text-void hover:brightness-110 transition"
+              className="h-10 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-system text-onfill toon-btn hover:brightness-110 transition"
             >
               Done
             </button>
@@ -130,7 +130,7 @@ export default function SyncModal({ onClose }) {
           <button
             type="button"
             onClick={createCode}
-            className="w-full h-12 rounded-xl font-display text-[15px] font-bold tracking-wide bg-system text-void shadow-[0_0_24px_rgba(77,163,255,0.35)] hover:brightness-110 transition"
+            className="w-full h-12 rounded-xl font-display text-[15px] font-bold tracking-wide bg-system text-onfill toon-btn hover:brightness-110 transition"
           >
             Create a new sync code
           </button>
@@ -160,18 +160,18 @@ export default function SyncModal({ onClose }) {
                 autoCorrect="off"
                 spellCheck={false}
                 aria-invalid={!!inputError}
-                className="flex-1 min-w-0 h-12 rounded-xl border border-edge bg-void/70 px-3.5 font-mono text-sm text-ink placeholder:text-ink-3/70 focus:outline-none focus:border-system/60 transition-colors"
+                className="flex-1 min-w-0 h-12 rounded-xl border-2 border-edge bg-void/70 px-3.5 font-mono text-sm text-ink placeholder:text-ink-3/70 focus:outline-none focus:border-system/60 transition-colors"
               />
               <button
                 type="button"
                 onClick={connect}
                 disabled={!codeInput.trim()}
-                className="shrink-0 h-12 px-4 rounded-xl font-display text-sm font-bold text-system border border-system/40 hover:bg-system/10 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                className="shrink-0 h-12 px-4 rounded-xl font-display text-sm font-bold text-system border-2 border-system/40 hover:bg-system/10 disabled:opacity-40 disabled:pointer-events-none transition-colors"
               >
                 Connect
               </button>
             </div>
-            {inputError && <p className="mt-2 text-xs text-red-300">{inputError}</p>}
+            {inputError && <p className="mt-2 text-xs text-red-400">{inputError}</p>}
             <p className="mt-2 text-xs text-ink-3 leading-relaxed">
               Connecting pulls the progress stored under that code onto this device.
             </p>

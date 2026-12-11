@@ -16,14 +16,14 @@ export default function PacePanel() {
   const p = computePace({ totalTasks: journey.total, totalDone: journey.done, now });
 
   const theme = p.finished
-    ? { color: "#34d399", label: "Complete" }
+    ? { color: "#2ec27e", label: "Complete" }
     : p.overdue
-    ? { color: "#f87171", label: "Overdue" }
+    ? { color: "#ff5a5f", label: "Overdue" }
     : p.status === "ahead"
-    ? { color: "#34d399", label: "Ahead of pace" }
+    ? { color: "#2ec27e", label: "Ahead of pace" }
     : p.status === "behind"
-    ? { color: "#f87171", label: "Behind pace" }
-    : { color: "#fbbf24", label: "On track" };
+    ? { color: "#ff5a5f", label: "Behind pace" }
+    : { color: "#ffbe0b", label: "On track" };
 
   const perWeek = Math.ceil(p.perWeekNeeded);
 
@@ -33,7 +33,7 @@ export default function PacePanel() {
         id="pace-title"
         icon={Gauge}
         right={
-          <span className="h-7 px-2.5 rounded-lg inline-flex items-center font-display text-xs font-bold uppercase tracking-wider text-(--accent) bg-(--accent)/12 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_35%,transparent)]">
+          <span className="h-7 px-2.5 rounded-lg inline-flex items-center font-display text-xs font-bold uppercase tracking-wider text-(--accent-ink) bg-(--accent)/12 toon-chip">
             {theme.label}
           </span>
         }
@@ -43,7 +43,7 @@ export default function PacePanel() {
 
       <div className="mt-4 flex items-end justify-between gap-3">
         <div>
-          <span className="font-display text-3xl font-bold text-white leading-none">{journey.pct}%</span>
+          <span className="font-display text-3xl font-bold text-ink leading-none">{journey.pct}%</span>
           <span className="ml-2 text-sm text-ink-3">done</span>
         </div>
         {!p.finished && (
@@ -76,7 +76,7 @@ export default function PacePanel() {
         ) : (
           <>
             You&apos;re{" "}
-            <span className="font-semibold text-(--accent)">
+            <span className="font-semibold text-(--accent-ink)">
               {p.deltaPct >= 0 ? `${p.deltaPct}% ahead of` : `${Math.abs(p.deltaPct)}% behind`}
             </span>{" "}
             a steady pace. Clear about <span className="font-semibold text-ink">{perWeek}</span> step

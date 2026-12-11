@@ -1,4 +1,4 @@
-import { DEADLINE_DATE, DEADLINE_LABEL } from "../data/tasks";
+import { DEADLINE_DATE, DEADLINE_LABEL, nextResetAt } from "../data/tasks";
 import { useNowMinute, useNowSecond } from "../hooks/useClock";
 
 const TARGET = new Date(DEADLINE_DATE).getTime();
@@ -29,7 +29,7 @@ export function DeadlineCountdown({ className = "" }) {
     <div className={className}>
       <p className="sys-title text-[11px]">{t.done ? "Deadline reached" : `Until ${DEADLINE_LABEL}`}</p>
       <div className="mt-1.5 flex items-baseline gap-2">
-        <span className="font-display text-4xl font-bold text-white tabular leading-none">{t.days}</span>
+        <span className="font-display text-4xl font-bold text-ink tabular leading-none">{t.days}</span>
         <span className="font-display text-sm font-semibold uppercase tracking-[0.14em] text-ink-2">days</span>
       </div>
       <p className="mt-1.5 font-mono text-sm text-ink-3 tabular" aria-label="hours, minutes and seconds">
@@ -49,11 +49,11 @@ export function DaysLeft({ className = "" }) {
   );
 }
 
-// Time left until the local midnight reset, "5h 12m" (updates each minute).
+// Time left until the daily reset at 12 AM Kosovo time, "5h 12m" (updates
+// each minute).
 export function ResetTimer({ className = "" }) {
   const now = useNowMinute();
-  const d = new Date(now);
-  const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  const midnight = nextResetAt(now);
   const mins = Math.max(0, Math.ceil((midnight - now) / 60000));
   const h = Math.floor(mins / 60);
   const m = mins % 60;

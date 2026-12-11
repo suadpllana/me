@@ -11,7 +11,7 @@ import { collectFocus, doneKeys } from "./focus";
 // (rows get a path chip); on a path page pass `pathIds` to scope it,
 // `manage` to allow editing / deleting from here, and the page's own
 // `finished` snapshot so both agree on what's listed.
-export default function FocusList({ pathIds, variant = "panel", manage = false, finished: finishedProp }) {
+export default function FocusList({ pathIds, variant = "panel", manage = false, finished: finishedProp, daily = true }) {
   const { paths, habitStreaks } = useGame();
   const [progress] = useProgress();
   const [pinned, togglePin] = usePinned();
@@ -21,7 +21,7 @@ export default function FocusList({ pathIds, variant = "panel", manage = false, 
   const mixed = !pathIds;
   const [ownFinished] = useState(() => doneKeys(pinned, progress, scoped));
   const finished = finishedProp ?? ownFinished;
-  const { quests, items, count } = collectFocus(scoped, pinned, progress, finished);
+  const { quests, items, count } = collectFocus(scoped, pinned, progress, finished, { daily });
 
   if (count === 0) {
     if (variant !== "panel") return null;

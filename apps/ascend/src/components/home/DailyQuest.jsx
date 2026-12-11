@@ -45,8 +45,11 @@ export default function DailyQuest() {
 
       {daily.total === 0 ? (
         <p className="mt-4 text-sm text-ink-3 leading-relaxed">
-          No daily habits yet. Open a path and mark a quest as <span className="text-ink-2">Daily</span> to
-          train it here every day.
+          No daily habits yet. Add them on the{" "}
+          <Link to="/daily" className="text-ink-2 underline decoration-2 underline-offset-2 hover:text-ink">
+            Daily page
+          </Link>{" "}
+          to train them here every day.
         </p>
       ) : (
         <>

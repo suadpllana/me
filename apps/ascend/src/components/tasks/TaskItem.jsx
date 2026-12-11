@@ -100,7 +100,8 @@ function Meta({ task, streak, noProfit, path, done, showDaily }) {
 }
 
 // One quest row. Works everywhere (path pages, Daily Quest, Focus):
-//   onEdit / onDelete  — enable those menu actions (path pages)
+//   onEdit / onDelete  — enable those menu actions (path pages, Daily page)
+//   categories         — [{ id, name, accent }]: lets Edit move a daily task
 //   path               — { id, name } shows a path chip (mixed-path lists)
 //   openable           — adds "Open in path" to the menu (home)
 //   showDaily          — label daily habits (lists that mix dailies with quests)
@@ -119,6 +120,7 @@ export default function TaskItem({
   openable = false,
   showDaily = false,
   forceOpen = false,
+  categories,
 }) {
   const { update } = useQuestActions();
   const navigate = useNavigate();
@@ -163,8 +165,8 @@ export default function TaskItem({
       hidden: !openable,
     },
     ...noteMenuItems({ note, onNote: () => setDialog("note"), onCopy: () => copy(task.name, "Title copied") }),
-    { label: "Edit quest", icon: Pencil, onSelect: () => setDialog("edit"), hidden: !onEdit },
-    { label: "Delete quest", icon: Trash2, onSelect: () => setDialog("delete"), danger: true, hidden: !onDelete },
+    { label: task.daily ? "Edit daily task" : "Edit quest", icon: Pencil, onSelect: () => setDialog("edit"), hidden: !onEdit },
+    { label: task.daily ? "Delete daily task" : "Delete quest", icon: Trash2, onSelect: () => setDialog("delete"), danger: true, hidden: !onDelete },
   ];
 
   const count = isChecklist ? checklistCount(value) : 0;
@@ -286,6 +288,9 @@ export default function TaskItem({
           mode="edit"
           task={task}
           accent={accent}
+          daily={!!task.daily}
+          categories={categories}
+          categoryId={categoryId}
           onClose={() => setDialog(null)}
           onSubmit={(changes) => {
             setDialog(null);
@@ -295,7 +300,7 @@ export default function TaskItem({
       )}
       <ConfirmModal
         open={dialog === "delete"}
-        title="Delete this quest?"
+        title={task.daily ? "Delete this daily task?" : "Delete this quest?"}
         message={`“${task.name}” and its progress will be removed.`}
         onCancel={() => setDialog(null)}
         onConfirm={() => {

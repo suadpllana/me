@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ListChecks, Pencil, Plus, Repeat, Square } from "lucide-react";
+import { ListChecks, Pencil, Plus, Square } from "lucide-react";
 import Modal from "../ui/Modal";
+import PathIcon from "../ui/PathIcon";
 
 function TypeOption({ active, onSelect, icon, label, hint }) {
   const Icon = icon;
@@ -23,34 +24,57 @@ function TypeOption({ active, onSelect, icon, label, hint }) {
   );
 }
 
-// Create or edit a quest: name, type (single / checklist) and daily reset.
+// Create or edit a quest: name and type (single / checklist). Daily tasks
+// (`daily`) also pick the category they belong to from `categories`
+// ([{ id, name, accent }]); `categoryId` is the current / default one.
 // Mounted only while open (so the form starts fresh). In edit mode, calls
-// onSubmit({ name, type, daily }) only when something changed.
-export default function TaskFormModal({ mode = "add", task, accent, pathName, onSubmit, onClose }) {
+// onSubmit({ name, type, categoryId? }) only when something changed.
+export default function TaskFormModal({
+  mode = "add",
+  task,
+  accent,
+  pathName,
+  daily = false,
+  categories,
+  categoryId,
+  onSubmit,
+  onClose,
+}) {
   const editing = mode === "edit";
   const [name, setName] = useState(task?.name ?? "");
   const [type, setType] = useState(task?.type ?? "check");
-  const [daily, setDaily] = useState(!!task?.daily);
+  const [category, setCategory] = useState(categoryId ?? categories?.[0]?.id);
+  const picking = !!categories?.length;
+  const tint = picking ? (categories.find((c) => c.id === category)?.accent ?? accent) : accent;
+  const noun = daily ? "daily task" : "quest";
 
   const trimmed = name.trim();
   const dirty = editing
-    ? !!trimmed && (trimmed !== task.name || type !== task.type || daily !== !!task.daily)
-    : !!trimmed;
+    ? !!trimmed && (trimmed !== task.name || type !== task.type || (picking && category !== categoryId))
+    : !!trimmed && (!picking || !!category);
 
   const submit = (e) => {
     e?.preventDefault();
     if (!dirty) return;
-    onSubmit({ name: trimmed, type, daily });
+    onSubmit(picking ? { name: trimmed, type, categoryId: category } : { name: trimmed, type });
   };
 
   return (
     <Modal
       open
       onClose={onClose}
-      accent={accent}
+      accent={tint}
       icon={editing ? Pencil : Plus}
-      title={editing ? "Edit quest" : "New quest"}
-      description={editing ? undefined : pathName ? `Add a quest to the ${pathName} path.` : undefined}
+      title={editing ? `Edit ${noun}` : `New ${noun}`}
+      description={
+        editing
+          ? undefined
+          : daily
+            ? "Resets every midnight. Pick the category it counts towards."
+            : pathName
+              ? `Add a quest to the ${pathName} path.`
+              : undefined
+      }
       footer={
         <>
           <button
@@ -66,7 +90,7 @@ export default function TaskFormModal({ mode = "add", task, accent, pathName, on
             disabled={!dirty}
             className="h-11 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-onfill toon-btn hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition"
           >
-            {editing ? "Save changes" : "Add quest"}
+            {editing ? "Save changes" : `Add ${noun}`}
           </button>
         </>
       }
@@ -82,7 +106,7 @@ export default function TaskFormModal({ mode = "add", task, accent, pathName, on
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Read 20 pages"
+            placeholder={daily ? "e.g. Drink 2L water" : "e.g. Read 20 pages"}
             autoComplete="off"
             className="w-full h-12 rounded-xl border-2 border-edge bg-void/70 px-3.5 text-[15px] text-ink placeholder:text-ink-3/70 focus:outline-none focus:border-(--accent)/70 transition-colors"
           />
@@ -95,7 +119,7 @@ export default function TaskFormModal({ mode = "add", task, accent, pathName, on
               active={type === "check"}
               onSelect={() => setType("check")}
               icon={Square}
-              label="Single quest"
+              label={daily ? "Single task" : "Single quest"}
               hint="Done or not done"
             />
             <TypeOption
@@ -108,35 +132,38 @@ export default function TaskFormModal({ mode = "add", task, accent, pathName, on
           </div>
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={daily}
-          onClick={() => setDaily((d) => !d)}
-          className={`flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-colors ${
-            daily ? "border-(--accent)/70 bg-(--accent)/10" : "border-edge hover:border-edge-hi bg-abyss/40"
-          }`}
-        >
-          <Repeat className={`w-5 h-5 shrink-0 ${daily ? "text-(--accent-ink)" : "text-ink-3"}`} aria-hidden="true" />
-          <span className="flex-1 min-w-0">
-            <span className={`block text-sm font-semibold ${daily ? "text-(--accent-ink)" : "text-ink"}`}>Daily habit</span>
-            <span className="block text-xs text-ink-3 mt-0.5">Resets every midnight and joins the Daily Quest</span>
-          </span>
-          <span
-            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-              daily ? "bg-(--accent)" : "bg-ink/15"
-            }`}
-          >
-            <span
-              className="inline-block h-5 w-5 rounded-full bg-panel shadow transition-transform"
-              style={{ transform: daily ? "translateX(22px)" : "translateX(2px)" }}
-            />
-          </span>
-        </button>
+        {picking && (
+          <div role="radiogroup" aria-label="Category">
+            <p className="sys-title text-[11px] mb-2">Category</p>
+            <div className="flex flex-wrap gap-2">
+              {categories.map((c) => {
+                const active = c.id === category;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setCategory(c.id)}
+                    style={{ "--accent": c.accent }}
+                    className={`inline-flex items-center gap-2 h-10 px-3 rounded-xl border-2 text-sm font-semibold transition-colors ${
+                      active
+                        ? "border-edge bg-(--accent) text-onfill toon-chip"
+                        : "border-edge bg-abyss/40 text-ink-2 hover:text-ink hover:border-edge-hi"
+                    }`}
+                  >
+                    <PathIcon id={c.id} className="w-4 h-4" />
+                    {c.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {editing && type !== task.type && (
           <p className="text-xs text-amber-400/90 leading-snug -mt-1">
-            Changing the type resets this quest&apos;s progress.
+            Changing the type resets this {noun}&apos;s progress.
           </p>
         )}
       </form>

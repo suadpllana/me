@@ -5,7 +5,7 @@ import { ProgressBar } from "../ui/Progress";
 
 // Overview card for one path on the home grid.
 export default function PathCard({ path }) {
-  const { category, journey, daily, cleared, quests, nextUp, attribute, stat } = path;
+  const { category, journey, cleared, quests, nextUp, attribute, stat } = path;
   return (
     <Link
       to={`/${path.id}`}
@@ -40,11 +40,6 @@ export default function PathCard({ path }) {
         <span>
           <span className="text-ink-2 tabular">{journey.done}</span>/{journey.total} steps
         </span>
-        {daily.total > 0 && (
-          <span>
-            <span className="text-ink-2 tabular">{daily.done}</span>/{daily.total} today
-          </span>
-        )}
       </div>
 
       <div className="mt-3 pt-3 border-t border-edge/70 flex items-center gap-2 text-sm min-w-0">

@@ -35,7 +35,8 @@ Changes made to the copied apps:
 - Ascend has a dark cartoon look (night-purple page, black outlines, hard shadows, Fredoka /
   Nunito / Luckiest Guy fonts) and a **Daily** page (`/self-improvement#/daily`)
   in place of the old Stats page: every daily habit in one list, each tagged
-  with its path, plus monthly goals that spread every open one-time goal over
+  with its path. Daily tasks are added, edited (including moving to another
+  path) and deleted only there; path pages list one-time quests. Plus monthly goals that spread every open one-time goal over
   the months left before 1 July 2027 (math in `apps/ascend/src/data/plan.js`).
 
 ## Writing opinions

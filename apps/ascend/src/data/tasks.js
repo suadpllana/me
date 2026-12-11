@@ -394,6 +394,11 @@ export const CATEGORIES = [
 
 export const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
+// Id for a task the user adds (stored under customTasks).
+export function newTaskId() {
+  return `custom_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
 // ── DAILY TASKS ──
 // Daily tasks (task.daily === true) reset their progress at the start of each
 // local day. We track which day we last reset on with a "day key" — the local
@@ -455,7 +460,10 @@ export function collectDailyTaskIds({ customTasks = {}, taskEdits = {} } = {}) {
 // both the category page and the dashboard so counts stay in sync.
 //   customTasks: { [categoryId]: [task] }
 //   hiddenTasks: { [taskId]: true }
-//   taskEdits:   { [taskId]: { name?, type? } }
+//   taskEdits:   { [taskId]: { name?, type?, daily?, categoryId? } }
+// A built-in task whose edit sets `categoryId` moves to that category (daily
+// tasks can be re-filed from the Daily page). The `categoryId` key itself is
+// stripped from the merged task.
 export function mergeCategoryTasks(baseCategory, { customTasks, hiddenTasks, taskEdits } = {}) {
   const edits = taskEdits ?? {};
   const hidden = hiddenTasks ?? {};
@@ -464,14 +472,20 @@ export function mergeCategoryTasks(baseCategory, { customTasks, hiddenTasks, tas
   const applyEdit = (t) => {
     const e = edits[t.id];
     if (!e) return t;
-    const merged = { ...t, ...e };
+    const { categoryId: _moved, ...rest } = e;
+    const merged = { ...t, ...rest };
     if (merged.type === "checklist" && merged.target == null) merged.target = 1;
     return merged;
   };
 
-  const visibleBuiltIn = baseCategory.tasks
-    .filter((t) => !hidden[t.id])
-    .map(applyEdit);
+  const homeOf = (t, home) => edits[t.id]?.categoryId ?? home;
+  const builtIn = [
+    ...baseCategory.tasks.filter((t) => homeOf(t, baseCategory.id) === baseCategory.id),
+    ...CATEGORIES.filter((c) => c.id !== baseCategory.id).flatMap((c) =>
+      c.tasks.filter((t) => homeOf(t, c.id) === baseCategory.id)
+    ),
+  ];
+  const visibleBuiltIn = builtIn.filter((t) => !hidden[t.id]).map(applyEdit);
 
   return { ...baseCategory, tasks: [...visibleBuiltIn, ...custom] };
 }

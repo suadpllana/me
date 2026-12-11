@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useParams, useSearchParams } from "react-router-dom";
-import { Crosshair, Info, Plus, Repeat, ScrollText, Search, Trophy, X } from "lucide-react";
-import { CATEGORY_MAP, isTaskComplete } from "../data/tasks";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { CalendarCheck, Crosshair, Info, Plus, ScrollText, Search, Trophy, X } from "lucide-react";
+import { CATEGORY_MAP, isTaskComplete, newTaskId } from "../data/tasks";
 import { useGame } from "../hooks/game-context";
 import { useCustomTasks, usePinned, useProgress } from "../hooks/useLocalStorage";
 import { useToast } from "../components/feedback/toast-context";
@@ -116,20 +116,19 @@ function CategoryPage({ id }) {
   }, []);
 
   const customIds = new Set((customTasks[id] ?? []).map((t) => t.id));
-  const tasks = category.tasks;
+  // Daily tasks are managed on the Daily page, not here.
+  const tasks = category.tasks.filter((t) => !t.daily);
   // Sections are sorted by what was cleared when you arrived: a quest you
   // clear (or reopen) now stays where it is — showing its new state, one tap
   // from undo — and moves to its new section on your next visit.
   const wasCleared = (t) => clearedOnArrival.has(t.id);
-  const inFocus = (t) => pinned[t.id] && !focusFinished.has(t.id);
 
-  const focusCount = collectFocus([path], pinned, progress, focusFinished).count;
-  const dailyTasks = tasks.filter((t) => t.daily && !inFocus(t));
+  const focusCount = collectFocus([path], pinned, progress, focusFinished, { daily: false }).count;
   const activeQuests = tasks
-    .filter((t) => !t.daily && !wasCleared(t) && !pinned[t.id])
+    .filter((t) => !wasCleared(t) && !pinned[t.id])
     .sort((a, b) => (a.type === "check" ? 0 : 1) - (b.type === "check" ? 0 : 1));
   const clearedQuests = tasks
-    .filter((t) => !t.daily && wasCleared(t))
+    .filter((t) => wasCleared(t))
     .sort((a, b) => (progress[a.id] === "no-profit" ? 1 : 0) - (progress[b.id] === "no-profit" ? 1 : 0));
 
   const q = query.trim().toLowerCase();
@@ -163,13 +162,13 @@ function CategoryPage({ id }) {
     </li>
   );
 
-  const addQuest = ({ name, type, daily }) => {
-    const newId = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const addQuest = ({ name, type }) => {
+    const newId = newTaskId();
     const base =
       type === "checklist"
         ? { id: newId, type: "checklist", name, target: 1 }
         : { id: newId, type: "check", name };
-    addCustomTask(id, daily ? { ...base, daily: true } : base);
+    addCustomTask(id, base);
     setAdding(false);
     setQuery("");
     setFilter("all");
@@ -180,7 +179,6 @@ function CategoryPage({ id }) {
   const show = (section) => filter === "all" || filter === section;
   const filterOptions = [
     { value: "all", label: "All", count: tasks.length },
-    ...(tasks.some((t) => t.daily) ? [{ value: "daily", label: "Daily", count: tasks.filter((t) => t.daily).length }] : []),
     { value: "active", label: "Active", count: focusCount + activeQuests.length },
     { value: "cleared", label: "Cleared", count: clearedQuests.length },
   ];
@@ -213,11 +211,7 @@ function CategoryPage({ id }) {
         <div className="relative mt-5 grid grid-cols-3 gap-2">
           <Stat label="Quests" value={path.cleared} sub={path.quests} />
           <Stat label="Steps" value={path.journey.done} sub={path.journey.total} />
-          {path.daily.total > 0 ? (
-            <Stat label="Today" value={path.daily.done} sub={path.daily.total} />
-          ) : (
-            <Stat label="XP earned" value={path.xp.toLocaleString("en-US")} />
-          )}
+          <Stat label="XP earned" value={path.xp.toLocaleString("en-US")} />
         </div>
       </Panel>
 
@@ -261,6 +255,19 @@ function CategoryPage({ id }) {
         {!searching && (
           <Segmented value={filter} onChange={setFilter} options={filterOptions} label="Filter quests" className="self-start max-w-full" />
         )}
+        {path.daily.total > 0 && !searching && (
+          <p className="flex items-start gap-2 px-1 text-xs text-ink-3 leading-relaxed">
+            <CalendarCheck className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              {path.daily.total} daily task{path.daily.total === 1 ? "" : "s"} count towards {category.name}. Manage
+              them on the{" "}
+              <Link to="/daily" className="text-ink-2 underline decoration-2 underline-offset-2 hover:text-ink">
+                Daily page
+              </Link>
+              .
+            </span>
+          </p>
+        )}
         {id === "money" && !searching && (
           <p className="flex items-start gap-2 px-1 text-xs text-ink-3 leading-relaxed">
             <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
@@ -280,7 +287,7 @@ function CategoryPage({ id }) {
           ) : (
             <ul className="flex flex-col gap-2">
               {results.map((t) =>
-                renderTask(t, { showDaily: true, forceOpen: !t.name.toLowerCase().includes(q) && itemMatches(t) })
+                renderTask(t, { forceOpen: !t.name.toLowerCase().includes(q) && itemMatches(t) })
               )}
             </ul>
           )}
@@ -291,22 +298,7 @@ function CategoryPage({ id }) {
         <div className="flex flex-col gap-7 animate-rise [animation-delay:120ms]">
           {show("active") && focusCount > 0 && (
             <Section id="focus-title" icon={Crosshair} title="Focus" right={<span className="font-mono text-xs text-ink-3">{focusCount}</span>}>
-              <FocusList pathIds={[id]} variant="list" manage finished={focusFinished} />
-            </Section>
-          )}
-
-          {show("daily") && dailyTasks.length > 0 && (
-            <Section
-              id="daily-title"
-              icon={Repeat}
-              title="Daily habits"
-              right={
-                <span className="font-mono text-xs text-ink-3 tabular">
-                  {path.daily.done}/{path.daily.total} today
-                </span>
-              }
-            >
-              <ul className="flex flex-col gap-2">{dailyTasks.map((t) => renderTask(t))}</ul>
+              <FocusList pathIds={[id]} variant="list" manage finished={focusFinished} daily={false} />
             </Section>
           )}
 

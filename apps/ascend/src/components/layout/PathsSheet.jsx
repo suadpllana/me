@@ -36,11 +36,6 @@ export default function PathsSheet({ open, onClose }) {
                   <span>
                     {p.cleared}/{p.quests} quests
                   </span>
-                  {p.daily.total > 0 && (
-                    <span>
-                      {p.daily.done}/{p.daily.total} daily today
-                    </span>
-                  )}
                 </span>
               </span>
               <ChevronRight className="w-4 h-4 text-ink-3 shrink-0" aria-hidden="true" />

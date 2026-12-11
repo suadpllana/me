@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
+import SantaHat from "../xmas/SantaHat";
 
-// The cartoon "A!" badge + Ascend! wordmark.
+// The cartoon "A!" badge (in a Santa hat) + Ascend! wordmark.
 export default function Brand({ compact = false }) {
   return (
     <Link to="/" className="flex items-center gap-2.5 shrink-0 group" aria-label="Ascend! — home">
@@ -8,6 +9,7 @@ export default function Brand({ compact = false }) {
         <span className="font-brand text-[19px] leading-none text-onfill translate-y-[2px]" aria-hidden="true">
           A!
         </span>
+        <SantaHat className="absolute -top-[17px] -left-[9px] w-[34px] -rotate-[14deg]" />
       </span>
       {!compact && (
         <span className="font-brand uppercase tracking-[0.04em] text-[22px] text-ink leading-none whitespace-nowrap translate-y-[2px] [text-shadow:2px_2px_0_#ffbe0b] group-hover:[text-shadow:2px_2px_0_#9b5cff] transition-[text-shadow]">

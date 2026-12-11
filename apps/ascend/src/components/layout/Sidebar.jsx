@@ -7,6 +7,7 @@ import HunterCard from "./HunterCard";
 import SyncButton from "./SyncButton";
 import { DaysLeft } from "../Countdown";
 import { MEDIA_URL } from "./nav";
+import ChristmasTree from "../xmas/ChristmasTree";
 
 function MainLink({ to, end, icon, children }) {
   const Icon = icon;
@@ -101,6 +102,7 @@ export default function Sidebar() {
           <span className="flex-1">Media tracker</span>
           <ArrowUpRight className="w-4 h-4 text-ink-3" aria-hidden="true" />
         </a>
+
       </div>
 
       <div className="border-t-[3px] border-edge px-4 py-3 flex flex-col gap-1">
@@ -108,7 +110,12 @@ export default function Sidebar() {
           <Hourglass className="w-[18px] h-[18px] text-system" aria-hidden="true" />
           <DaysLeft />
         </div>
-        <SyncButton variant="row" />
+        <div className="flex items-end gap-2">
+          <div className="flex-1 min-w-0">
+            <SyncButton variant="row" />
+          </div>
+          <ChristmasTree className="w-[38px] shrink-0 mr-2 mb-1" />
+        </div>
       </div>
     </aside>
   );

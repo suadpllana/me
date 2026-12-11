@@ -75,7 +75,7 @@ function Meta({ task, streak, noProfit, path, done, showDaily }) {
         </Chip>
       )}
       {dailyChip && (
-        <Chip className="text-(--accent-ink)/90 bg-(--accent)/10" title="Resets every midnight">
+        <Chip className="text-(--accent-ink)/90 bg-(--accent)/10" title="Resets at 12 AM Kosovo time">
           <Repeat className="w-3 h-3" aria-hidden="true" />
           Daily
         </Chip>

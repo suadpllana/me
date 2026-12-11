@@ -401,14 +401,55 @@ export function newTaskId() {
 
 // ── DAILY TASKS ──
 // Daily tasks (task.daily === true) reset their progress at the start of each
-// local day. We track which day we last reset on with a "day key" — the local
-// calendar date as YYYY-MM-DD. When the current day key differs from the stored
-// one, every daily task's progress is cleared (see resetDailyProgress).
+// day. Days follow Kosovo time (Europe/Belgrade: CET, CEST in summer) whatever
+// the device's own time zone, so the reset always lands at 12 AM in Kosovo.
+// We track which day we last reset on with a "day key" — the Kosovo calendar
+// date as YYYY-MM-DD. When the current day key differs from the stored one,
+// every daily task's progress is cleared (see resetDailyProgress).
+export const RESET_TIME_ZONE = "Europe/Belgrade";
+
+const kosovoParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: RESET_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+});
+
+function wallClock(date) {
+  const p = Object.fromEntries(kosovoParts.formatToParts(date).map(({ type, value }) => [type, Number(value)]));
+  return { y: p.year, m: p.month, d: p.day, h: p.hour % 24, min: p.minute, s: p.second };
+}
+
+const pad2 = (n) => String(n).padStart(2, "0");
+
 export function dayKey(date = new Date()) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  const { y, m, d } = wallClock(date);
+  return `${y}-${pad2(m)}-${pad2(d)}`;
+}
+
+// Calendar math on day keys (no time zones involved).
+export function shiftDay(key, delta) {
+  const [y, m, d] = key.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + delta));
+  return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
+}
+
+// Kosovo's offset from UTC (ms) at instant `ms`.
+function offsetAt(ms) {
+  const { y, m, d, h, min, s } = wallClock(new Date(ms));
+  return Date.UTC(y, m - 1, d, h, min, s) - Math.floor(ms / 1000) * 1000;
+}
+
+// The instant (ms) of the next daily reset: 12 AM Kosovo time.
+export function nextResetAt(now = Date.now()) {
+  const [y, m, d] = shiftDay(dayKey(new Date(now)), 1).split("-").map(Number);
+  const wall = Date.UTC(y, m - 1, d);
+  const guess = wall - offsetAt(wall);
+  return wall - offsetAt(guess);
 }
 
 // Reset daily tasks at day rollover. For a simple check the whole value is

@@ -1,4 +1,4 @@
-import { DEADLINE_DATE, DEADLINE_LABEL } from "../data/tasks";
+import { DEADLINE_DATE, DEADLINE_LABEL, nextResetAt } from "../data/tasks";
 import { useNowMinute, useNowSecond } from "../hooks/useClock";
 
 const TARGET = new Date(DEADLINE_DATE).getTime();
@@ -49,11 +49,11 @@ export function DaysLeft({ className = "" }) {
   );
 }
 
-// Time left until the local midnight reset, "5h 12m" (updates each minute).
+// Time left until the daily reset at 12 AM Kosovo time, "5h 12m" (updates
+// each minute).
 export function ResetTimer({ className = "" }) {
   const now = useNowMinute();
-  const d = new Date(now);
-  const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+  const midnight = nextResetAt(now);
   const mins = Math.max(0, Math.ceil((midnight - now) / 60000));
   const h = Math.floor(mins / 60);
   const m = mins % 60;

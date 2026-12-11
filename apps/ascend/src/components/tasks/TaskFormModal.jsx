@@ -70,7 +70,7 @@ export default function TaskFormModal({
         editing
           ? undefined
           : daily
-            ? "Resets every midnight. Pick the category it counts towards."
+            ? "Resets at 12 AM Kosovo time. Pick the category it counts towards."
             : pathName
               ? `Add a quest to the ${pathName} path.`
               : undefined

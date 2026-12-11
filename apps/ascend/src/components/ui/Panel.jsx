@@ -1,5 +1,6 @@
-// A "System window": translucent glass panel with a glowing top edge and
-// optional HUD corner brackets. `accent` tints the border, glow and brackets.
+// A cartoon card with a strip of accent tape, an optional star sticker
+// (`brackets`) and, on raised cards, a cap of snow along the top edge.
+// `accent` tints the card.
 export default function Panel({
   as = "section",
   accent,
@@ -23,6 +24,7 @@ export default function Panel({
     .join(" ");
   return (
     <Tag className={classes} style={accent ? { "--accent": accent, ...style } : style} {...rest}>
+      {!flat && <span aria-hidden="true" className="snow-cap" />}
       {children}
     </Tag>
   );

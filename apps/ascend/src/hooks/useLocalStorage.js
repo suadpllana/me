@@ -3,6 +3,7 @@ import {
   collectDailyTaskIds,
   dayKey,
   isTaskComplete,
+  nextResetAt,
   mergeAllTasks,
   resetDailyProgress,
   seedDefaultItems,
@@ -97,7 +98,7 @@ export function ProgressProvider({ children }) {
     if (result.seeded !== seededRef.current) setSeeded(result.seeded);
   }, [setProgress, setSeeded]);
 
-  // Clear daily tasks' progress whenever the local day rolls over. Runs on
+  // Clear daily tasks' progress whenever the day rolls over (Kosovo time). Runs on
   // mount and again at the next midnight (and on tab focus, in case the device
   // slept past midnight). Uses the live customTasks/taskEdits so custom and
   // edited daily tasks are included.
@@ -112,24 +113,20 @@ export function ProgressProvider({ children }) {
 
     runReset();
 
-    // Schedule a reset just after the next local midnight.
-    const now = new Date();
-    const nextMidnight = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + 1,
-      0,
-      0,
-      5 // 5s past midnight to avoid edge timing
-    );
-    const timer = setTimeout(runReset, nextMidnight.getTime() - now.getTime());
+    // Schedule a reset just after the next midnight in Kosovo (5s past, to
+    // avoid edge timing).
+    const timer = setTimeout(runReset, nextResetAt() - Date.now() + 5000);
 
+    // Phones often skip "focus" when an app comes back from the background.
     const onFocus = () => runReset();
+    const onVisible = () => document.visibilityState === "visible" && runReset();
     window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [lastDailyReset, setProgress, setLastDailyReset]);
 

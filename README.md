@@ -32,6 +32,10 @@ Changes made to the copied apps:
 - Vite `base` set to `/app/<name>/` (and `BrowserRouter basename` for Vault).
 - Sync endpoint changed to `/.netlify/functions/ascend-sync` / `vault-sync`.
 - Ascend's "Media tracker" link opens the Entertainment tab instead of the old site.
+- Ascend has a cozy Christmas skin on top of its dark cartoon look: falling snow, a snowdrift,
+  fairy lights, snow-capped cards, Christmas trees and a "sleeps till Christmas" chip
+  (`apps/ascend/src/components/xmas/`). Daily tasks reset at 12 AM Kosovo time
+  (Europe/Belgrade) whatever the device's time zone.
 - Ascend has a dark cartoon look (night-purple page, black outlines, hard shadows, Fredoka /
   Nunito / Luckiest Guy fonts) and a **Daily** page (`/self-improvement#/daily`)
   in place of the old Stats page: every daily habit in one list, each tagged

@@ -109,7 +109,7 @@ export default function DailyTasks() {
       {daily.total === 0 ? (
         <div className="mt-4 flex flex-col items-start gap-3">
           <p className="text-sm text-ink-3 leading-relaxed">
-            No daily tasks yet. Add one: it resets every midnight and earns +{XP_RULES.daily} XP each day you clear it.
+            No daily tasks yet. Add one: it resets at 12 AM Kosovo time and earns +{XP_RULES.daily} XP each day you clear it.
           </p>
           {newButton}
         </div>

@@ -3,7 +3,7 @@
 // the existing synced app state (progress, completion history, task
 // definitions) — nothing new is stored or synced, so every device computes
 // the exact same numbers and they can never drift apart.
-import { CATEGORIES, dayKey, isTaskComplete, mergeCategoryTasks, taskUnitCount } from "./tasks.js";
+import { CATEGORIES, dayKey, isTaskComplete, mergeCategoryTasks, shiftDay, taskUnitCount } from "./tasks.js";
 
 // XP awarded per action. Daily clears come from the completion history (so
 // past days are permanent); one-time quests and checklist items come from the
@@ -87,10 +87,7 @@ export function parseDayKey(key) {
   return new Date(y, m - 1, d);
 }
 
-export function shiftDay(key, delta) {
-  const date = parseDayKey(key);
-  return dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta));
-}
+export { shiftDay };
 
 // Whole days from key `a` to key `b` (b - a).
 export function daysBetween(a, b) {

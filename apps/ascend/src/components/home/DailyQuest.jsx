@@ -75,7 +75,7 @@ export default function DailyQuest() {
                     {daily.total - daily.done} habit{daily.total - daily.done === 1 ? "" : "s"} left today
                   </p>
                   <p className="text-sm text-ink-3 mt-0.5">
-                    Clear them all before midnight · <span className="text-ink-2">+{XP_RULES.daily} XP</span> each.
+                    Clear them all before 12 AM Kosovo time · <span className="text-ink-2">+{XP_RULES.daily} XP</span> each.
                   </p>
                 </>
               )}

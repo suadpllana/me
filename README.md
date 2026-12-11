@@ -42,6 +42,8 @@ Changes made to the copied apps:
   with its path. Daily tasks are added, edited (including moving to another
   path) and deleted only there; path pages list one-time quests. Plus monthly goals that spread every open one-time goal over
   the months left before 1 July 2027 (math in `apps/ascend/src/data/plan.js`).
+  **Edit plan** lets you choose which goals go in each month; those picks are synced (stored
+  in the notes map under `__month::` keys) and never move on their own.
 
 ## Writing opinions
 

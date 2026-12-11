@@ -52,15 +52,6 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --toon-line: var(--color-edge);
 
-  /* Chart roles: one series hue and a one-hue sequential ramp on the dark
-     cards, so more activity reads brighter. */
-  --viz-series-1: #6f7dff;
-  --viz-track: rgba(111, 125, 255, 0.2);
-  --viz-empty: rgba(255, 255, 255, 0.07);
-  --viz-seq-1: #2f3790;
-  --viz-seq-2: #4553d6;
-  --viz-seq-3: #6f7dff;
-  --viz-seq-4: #b3bbff;
 }
 
 /* Text-safe tint of whatever accent an element inherits (as text on the dark

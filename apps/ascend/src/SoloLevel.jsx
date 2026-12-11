@@ -9,8 +9,7 @@ import TopBar from "./components/layout/TopBar";
 import BottomNav from "./components/layout/BottomNav";
 import HomePage from "./pages/HomePage";
 import CategoryPage from "./pages/CategoryPage";
-import StatsPage from "./pages/StatsPage";
-import PlannerPage from "./pages/PlannerPage";
+import DailyPage from "./pages/DailyPage";
 
 // Jump back to the top whenever the route changes (the router otherwise keeps
 // the previous scroll position).
@@ -35,8 +34,9 @@ export default function SoloLevel() {
               <main className="mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:px-10 pt-5 lg:pt-[calc(2.25rem+env(safe-area-inset-top,0px))] pb-[calc(var(--nav-h)+var(--safe-bottom)+28px)] lg:pb-16">
                 <Routes>
                   <Route path="/" element={<HomePage />} />
-                  <Route path="/stats" element={<StatsPage />} />
-                  <Route path="/planner" element={<PlannerPage />} />
+                  <Route path="/daily" element={<DailyPage />} />
+                  <Route path="/planner" element={<Navigate to="/daily" replace />} />
+                  <Route path="/stats" element={<Navigate to="/" replace />} />
                   <Route path="/:id" element={<CategoryPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>

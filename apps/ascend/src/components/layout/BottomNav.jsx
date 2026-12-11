@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { CalendarCheck, ChartColumn, Compass, House } from "lucide-react";
+import { CalendarCheck, Compass, House } from "lucide-react";
 import { CATEGORY_MAP } from "../../data/tasks";
 import PathsSheet from "./PathsSheet";
 
@@ -23,7 +23,7 @@ function Bubble({ icon, active }) {
   );
 }
 
-// Phone / tablet tab bar: Home · Planner · Paths (sheet) · Stats. Thumb-reachable
+// Phone / tablet tab bar: Home · Daily · Paths (sheet). Thumb-reachable
 // and safe-area aware for iPhones.
 export default function BottomNav() {
   const { pathname } = useLocation();
@@ -45,11 +45,11 @@ export default function BottomNav() {
               </>
             )}
           </NavLink>
-          <NavLink to="/planner" className={({ isActive }) => itemClass(isActive)}>
+          <NavLink to="/daily" className={({ isActive }) => itemClass(isActive)}>
             {({ isActive }) => (
               <>
                 <Bubble icon={CalendarCheck} active={isActive} />
-                Planner
+                Daily
               </>
             )}
           </NavLink>
@@ -62,14 +62,6 @@ export default function BottomNav() {
             <Bubble icon={Compass} active={onPath} />
             Paths
           </button>
-          <NavLink to="/stats" className={({ isActive }) => itemClass(isActive)}>
-            {({ isActive }) => (
-              <>
-                <Bubble icon={ChartColumn} active={isActive} />
-                Stats
-              </>
-            )}
-          </NavLink>
         </div>
       </nav>
       <PathsSheet open={pathsOpen} onClose={() => setPathsOpen(false)} />

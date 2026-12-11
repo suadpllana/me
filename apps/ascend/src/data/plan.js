@@ -14,7 +14,10 @@
 //      the remaining time, and lands in the month that covers that point. So
 //      20 movies over 7 months become about 3 a month, 8 books about 1 a month,
 //      and every month gets a mix of every path.
-//   4. A few quests are milestones that can only be ticked at the very end
+//   4. A checklist item that names a month ("January - 3600€", "Side Hustle
+//      December") goes in that month; one whose month has already passed
+//      is due now, so it goes in the current month.
+//   5. A few quests are milestones that can only be ticked at the very end
 //      (finishing university, landing the job…), and the car is the biggest
 //      buy; they sit in the last month.
 //
@@ -23,7 +26,23 @@
 // is still open is spread again over the months that remain.
 import { DEADLINE_DATE, checklistGoal, dayKey, isTaskComplete } from "./tasks.js";
 
-export const PLAN_VERSION = 1;
+export const PLAN_VERSION = 2;
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const MONTH_RE = new RegExp(`\\b(${MONTH_NAMES.join("|")})\\b`);
+
+// The plan month a checklist item belongs to when its name mentions a month
+// (the next such month from now; the current month if it has passed), else null.
+function namedMonth(unit, months) {
+  if (unit.kind !== "item") return null;
+  const match = unit.item.name.match(MONTH_RE);
+  if (!match) return null;
+  const m = String(MONTH_NAMES.indexOf(match[1]) + 1).padStart(2, "0");
+  return months.find((x) => x.key.endsWith(`-${m}`))?.key ?? months[0].key;
+}
 
 // Quests that are only "done" at the finish line, plus the biggest buy.
 const FINAL_MONTH = new Set(["min_university", "mon_frontend_job", "bod_physique", "rel_church", "rel_fast", "wish_car"]);
@@ -108,14 +127,19 @@ export function makePlan(units, months) {
   const monthAt = (t) => months[Math.min(months.length - 1, bounds.findIndex((b) => t < b))].key;
   const last = months[months.length - 1].key;
 
+  const assign = {};
   const groups = new Map();
   for (const u of units) {
     if (u.done) continue;
+    const named = namedMonth(u, months);
+    if (named) {
+      assign[u.key] = named;
+      continue;
+    }
     if (!groups.has(u.group)) groups.set(u.group, []);
     groups.get(u.group).push(u);
   }
 
-  const assign = {};
   for (const [group, list] of groups) {
     list.forEach((u, i) => {
       assign[u.key] = group === "final" ? last : monthAt((i + 0.5) / list.length);
@@ -153,7 +177,7 @@ export function buildPlan(units, plan, months) {
 
   for (const u of extra) {
     if (u.done) continue;
-    let month = freed[u.task.id]?.shift();
+    let month = namedMonth(u, months) ?? freed[u.task.id]?.shift();
     if (!month) {
       month = months.reduce((best, m) =>
         byKey[m.key].units.length / m.days < byKey[best.key].units.length / best.days ? m : best

@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { ArrowUpRight, CalendarCheck, ChartColumn, Clapperboard, House, Hourglass } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, Clapperboard, House, Hourglass } from "lucide-react";
 import { useGame } from "../../hooks/game-context";
 import PathIcon from "../ui/PathIcon";
 import Brand from "./Brand";
@@ -44,11 +44,8 @@ export default function Sidebar() {
           <MainLink to="/" end icon={House}>
             Home
           </MainLink>
-          <MainLink to="/planner" icon={CalendarCheck}>
-            Planner
-          </MainLink>
-          <MainLink to="/stats" icon={ChartColumn}>
-            Stats
+          <MainLink to="/daily" icon={CalendarCheck}>
+            Daily
           </MainLink>
         </nav>
 

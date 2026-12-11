@@ -10,7 +10,7 @@ export default function HunterCard() {
   return (
     <Link
       to="/"
-      className="block rounded-2xl border-2 border-edge bg-white p-3.5 toon-card"
+      className="block rounded-2xl border-2 border-edge bg-panel p-3.5 toon-card"
       style={{ "--accent": rank.color }}
       aria-label={`Level ${xp.level}, ${rank.id}-Rank ${rank.title}`}
     >
@@ -32,7 +32,7 @@ export default function HunterCard() {
         <span className="flex items-center gap-2.5">
           <span className="flex items-center gap-1" title="Day streak">
             <Flame
-              className={`w-3.5 h-3.5 ${streak.current > 0 ? "text-orange-600" : "text-ink-3"}`}
+              className={`w-3.5 h-3.5 ${streak.current > 0 ? "text-orange-400" : "text-ink-3"}`}
               aria-hidden="true"
             />
             {streak.current}

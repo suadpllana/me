@@ -4,7 +4,7 @@ export function ProgressRing({
   size = 56,
   stroke = 5,
   color = "var(--accent)",
-  track = "rgba(42, 34, 80, 0.1)",
+  track = "rgba(255, 255, 255, 0.1)",
   glow = false,
   className = "",
   children,
@@ -36,7 +36,7 @@ export function ProgressRing({
             "--c": c,
             transition: "stroke-dashoffset 0.8s var(--ease-out-expo)",
             animation: "ring-fill 1.1s var(--ease-out-expo) backwards",
-            filter: glow && v > 0 ? "drop-shadow(1.5px 1.5px 0 #2a2250)" : undefined,
+            filter: glow && v > 0 ? "drop-shadow(1.5px 1.5px 0 #07051a)" : undefined,
             opacity: v > 0 ? 1 : 0,
           }}
         />
@@ -60,7 +60,7 @@ export function ProgressBar({
   const v = Math.min(1, Math.max(0, value || 0));
   return (
     <div
-      className={`relative w-full rounded-full bg-[#f1ead8] border-2 border-edge overflow-hidden ${className}`}
+      className={`relative w-full rounded-full bg-abyss border-2 border-edge overflow-hidden ${className}`}
       style={{ height: height + 6 }}
       role="progressbar"
       aria-label={label}
@@ -73,7 +73,7 @@ export function ProgressBar({
         style={{
           width: `${v * 100}%`,
           background: `repeating-linear-gradient(-45deg, transparent 0 6px, rgba(255,255,255,0.28) 6px 12px), ${color}`,
-          boxShadow: v > 0 && v < 1 ? "inset -2px 0 0 #2a2250" : undefined,
+          boxShadow: v > 0 && v < 1 ? "inset -2px 0 0 #07051a" : undefined,
           transition: "width 0.7s var(--ease-out-expo)",
           animation: "bar-fill 1s var(--ease-out-expo) backwards",
         }}

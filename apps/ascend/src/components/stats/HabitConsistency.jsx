@@ -20,7 +20,7 @@ export default function HabitConsistency({ habits, span, streaks }) {
       </PanelTitle>
 
       {sorted.length === 0 ? (
-        <p className="mt-4 rounded-xl border-2 border-dashed border-edge px-3.5 py-3 text-sm text-ink-3">
+        <p className="mt-4 rounded-xl border-2 border-dashed border-ink-3/50 px-3.5 py-3 text-sm text-ink-3">
           No daily habits yet — mark a quest as Daily to track it here.
         </p>
       ) : (
@@ -43,7 +43,7 @@ export default function HabitConsistency({ habits, span, streaks }) {
                     <span className="truncate text-ink">{task.name}</span>
                     {streak > 0 && (
                       <span className="ml-auto shrink-0 flex items-center gap-1 text-xs text-ink-2">
-                        <Flame className="w-3.5 h-3.5 text-orange-600" aria-hidden="true" />
+                        <Flame className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" />
                         {streak}
                       </span>
                     )}

@@ -45,7 +45,7 @@ export default function SyncButton({ variant = "icon" }) {
           aria-label={`Sync settings (${s.label})`}
           title={s.label}
           onClick={() => setOpen(true)}
-          className="relative grid place-items-center w-10 h-10 rounded-xl border-2 border-edge bg-white text-ink-2 hover:text-ink toon-btn"
+          className="relative grid place-items-center w-10 h-10 rounded-xl border-2 border-edge bg-panel text-ink-2 hover:text-ink toon-btn"
         >
           <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
           {status !== "off" && (

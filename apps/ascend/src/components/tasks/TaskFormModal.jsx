@@ -64,7 +64,7 @@ export default function TaskFormModal({ mode = "add", task, accent, pathName, on
             type="submit"
             form="task-form"
             disabled={!dirty}
-            className="h-11 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-ink toon-btn hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition"
+            className="h-11 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-onfill toon-btn hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition"
           >
             {editing ? "Save changes" : "Add quest"}
           </button>
@@ -128,14 +128,14 @@ export default function TaskFormModal({ mode = "add", task, accent, pathName, on
             }`}
           >
             <span
-              className="inline-block h-5 w-5 rounded-full bg-white shadow transition-transform"
+              className="inline-block h-5 w-5 rounded-full bg-panel shadow transition-transform"
               style={{ transform: daily ? "translateX(22px)" : "translateX(2px)" }}
             />
           </span>
         </button>
 
         {editing && type !== task.type && (
-          <p className="text-xs text-amber-600/90 leading-snug -mt-1">
+          <p className="text-xs text-amber-400/90 leading-snug -mt-1">
             Changing the type resets this quest&apos;s progress.
           </p>
         )}

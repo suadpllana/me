@@ -18,7 +18,7 @@ export default function PathsSheet({ open, onClose }) {
               onClick={onClose}
               className="flex items-center gap-3 rounded-2xl border-2 border-edge bg-abyss/50 p-3 hover:border-(--accent)/50 transition-colors"
             >
-              <span className="grid place-items-center w-11 h-11 rounded-xl bg-(--accent) text-ink toon-chip shrink-0 toon-chip">
+              <span className="grid place-items-center w-11 h-11 rounded-xl bg-(--accent) text-onfill toon-chip shrink-0 toon-chip">
                 <PathIcon id={p.id} className="w-5 h-5" />
               </span>
               <span className="min-w-0 flex-1">
@@ -52,9 +52,9 @@ export default function PathsSheet({ open, onClose }) {
         href={MEDIA_URL}
         target="_top"
         onClick={onClose}
-        className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-dashed border-edge p-3 text-sm text-ink-2 hover:text-ink hover:border-edge-hi transition-colors"
+        className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-dashed border-ink-3/50 p-3 text-sm text-ink-2 hover:text-ink hover:border-edge-hi transition-colors"
       >
-        <span className="grid place-items-center w-11 h-11 rounded-xl bg-pink-400/10 text-pink-600 shrink-0">
+        <span className="grid place-items-center w-11 h-11 rounded-xl bg-pink-400/10 text-pink-400 shrink-0">
           <Clapperboard className="w-5 h-5" aria-hidden="true" />
         </span>
         <span className="flex-1">Media tracker</span>

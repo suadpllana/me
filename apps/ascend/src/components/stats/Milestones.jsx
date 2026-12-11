@@ -34,7 +34,7 @@ export default function Milestones({ milestones }) {
       </PanelTitle>
 
       {milestones.length === 0 ? (
-        <p className="mt-4 rounded-xl border-2 border-dashed border-edge px-3.5 py-3 text-sm text-ink-3">
+        <p className="mt-4 rounded-xl border-2 border-dashed border-ink-3/50 px-3.5 py-3 text-sm text-ink-3">
           Clear a one-time quest and it will be recorded here forever.
         </p>
       ) : (

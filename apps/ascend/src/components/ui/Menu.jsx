@@ -120,13 +120,13 @@ export default function Menu({ items, label = "More actions", className = "" }) 
                     }}
                     className={`w-full flex items-center gap-3 h-11 px-3 rounded-lg text-left text-sm font-medium transition-colors disabled:opacity-40 ${
                       item.danger
-                        ? "text-red-600 hover:bg-red-500/10 focus-visible:bg-red-500/10"
+                        ? "text-red-400 hover:bg-red-500/10 focus-visible:bg-red-500/10"
                         : "text-ink hover:bg-ink/[0.06] focus-visible:bg-ink/[0.06]"
                     }`}
                   >
                     {Icon && (
                       <Icon
-                        className={`w-4 h-4 shrink-0 ${item.danger ? "text-red-600" : "text-ink-3"}`}
+                        className={`w-4 h-4 shrink-0 ${item.danger ? "text-red-400" : "text-ink-3"}`}
                         aria-hidden="true"
                       />
                     )}

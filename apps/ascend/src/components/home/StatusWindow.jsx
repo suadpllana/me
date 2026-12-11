@@ -140,7 +140,7 @@ export default function StatusWindow() {
       <div className="relative mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-2">
         <span className="flex items-center gap-2">
           <Flame
-            className={`w-4 h-4 ${streak.current > 0 ? "text-orange-600" : "text-ink-3"} ${
+            className={`w-4 h-4 ${streak.current > 0 ? "text-orange-400" : "text-ink-3"} ${
               streak.doneToday && streak.current >= 3 ? "animate-flame" : ""
             }`}
             aria-hidden="true"
@@ -148,7 +148,7 @@ export default function StatusWindow() {
           {streak.current > 0 ? (
             <span>
               <span className="font-semibold text-ink tabular">{streak.current}</span>-day streak
-              {!streak.doneToday && <span className="text-orange-600/90"> · clear a quest today to keep it</span>}
+              {!streak.doneToday && <span className="text-orange-400/90"> · clear a quest today to keep it</span>}
             </span>
           ) : (
             <span>No streak yet · clear a quest to start one</span>

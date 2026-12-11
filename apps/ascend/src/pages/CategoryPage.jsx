@@ -48,7 +48,7 @@ function Section({ icon, title, right, children, id }) {
 
 function EmptyNote({ children }) {
   return (
-    <p className="rounded-2xl border-2 border-dashed border-edge bg-panel/30 px-4 py-5 text-sm text-ink-3 text-center">
+    <p className="rounded-2xl border-2 border-dashed border-ink-3/50 bg-panel/30 px-4 py-5 text-sm text-ink-3 text-center">
       {children}
     </p>
   );
@@ -193,7 +193,7 @@ function CategoryPage({ id }) {
           <Glow color={accent} opacity={0.18} className="-top-24 -right-12 w-72 h-72" />
         </div>
         <div className="relative flex items-center gap-4">
-          <span className="grid place-items-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-(--accent) text-ink toon-chip shrink-0 toon-chip">
+          <span className="grid place-items-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-(--accent) text-onfill toon-chip shrink-0 toon-chip">
             <PathIcon id={id} className="w-7 h-7 sm:w-8 sm:h-8" />
           </span>
           <div className="min-w-0 flex-1">
@@ -250,7 +250,7 @@ function CategoryPage({ id }) {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="shrink-0 inline-flex items-center gap-2 h-11 px-4 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-ink toon-btn hover:brightness-110 transition"
+            className="shrink-0 inline-flex items-center gap-2 h-11 px-4 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-onfill toon-btn hover:brightness-110 transition"
             title="New quest (N)"
           >
             <Plus className="w-4 h-4" strokeWidth={2.75} aria-hidden="true" />

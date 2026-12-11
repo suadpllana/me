@@ -60,7 +60,7 @@ export default function DailyQuest() {
             <div className="min-w-0">
               {allDone ? (
                 <>
-                  <p className="font-display text-lg font-bold text-emerald-600 leading-tight">Quest complete</p>
+                  <p className="font-display text-lg font-bold text-emerald-400 leading-tight">Quest complete</p>
                   <p className="text-sm text-ink-2 mt-0.5">
                     Every habit cleared · <span className="text-ink font-semibold">+{daily.done * XP_RULES.daily} XP</span> today.
                     Penalty zone avoided.

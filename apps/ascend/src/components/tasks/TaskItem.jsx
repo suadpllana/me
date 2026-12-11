@@ -82,7 +82,7 @@ function Meta({ task, streak, noProfit, path, done, showDaily }) {
       )}
       {showStreak && (
         <Chip
-          className={done ? "text-orange-600 bg-orange-400/12" : "text-orange-600/80 bg-orange-400/8"}
+          className={done ? "text-orange-400 bg-orange-400/12" : "text-orange-400/80 bg-orange-400/8"}
           title={`${streak}-day streak`}
         >
           <Flame className={`w-3 h-3 ${done && streak >= 3 ? "animate-flame" : ""}`} aria-hidden="true" />
@@ -90,7 +90,7 @@ function Meta({ task, streak, noProfit, path, done, showDaily }) {
         </Chip>
       )}
       {noProfit && (
-        <Chip className="text-slate-600 bg-slate-500/15" title="Cleared, but no profit made">
+        <Chip className="text-slate-400 bg-slate-500/15" title="Cleared, but no profit made">
           <Ban className="w-3 h-3" aria-hidden="true" />
           No profit
         </Chip>
@@ -182,12 +182,12 @@ export default function TaskItem({
       style={{ "--accent": accent }}
       className={`group rounded-2xl border-[2.5px] border-edge toon-card ${
         isChecklist
-          ? `relative overflow-hidden ${done ? "bg-(--accent)/15" : "bg-gradient-to-r from-(--accent)/[0.14] via-white to-white"}`
+          ? `relative overflow-hidden ${done ? "bg-(--accent)/15" : "bg-gradient-to-r from-(--accent)/[0.14] via-panel to-panel"}`
           : done
           ? noProfit
-            ? "bg-[#f3efe6]"
+            ? "bg-abyss"
             : "bg-(--accent)/15"
-          : "bg-white"
+          : "bg-panel"
       }`}
     >
       {isChecklist && (
@@ -239,7 +239,7 @@ export default function TaskItem({
           {isChecklist && (
             <span
               className={`shrink-0 flex items-center gap-1 h-8 pl-2.5 pr-1.5 rounded-full border-2 border-edge transition-colors ${
-                expanded ? "bg-(--accent) shadow-[2px_2px_0_#2a2250]" : "bg-white"
+                expanded ? "bg-(--accent) shadow-[2px_2px_0_#07051a]" : "bg-panel"
               }`}
             >
               <span className="font-mono text-[13px] font-bold tabular">
@@ -325,13 +325,13 @@ function SegmentBar({ count, goal, label }) {
             <span
               key={i}
               className={`h-2.5 flex-1 rounded-full border-[1.5px] transition-colors duration-300 ${
-                i < count ? "bg-(--accent) border-edge" : "bg-white border-edge/35"
+                i < count ? "bg-(--accent) border-edge" : "bg-panel border-ink/20"
               }`}
             />
           ))}
         </div>
       ) : (
-        <div className="h-2.5 rounded-full border-[1.5px] border-edge bg-white overflow-hidden">
+        <div className="h-2.5 rounded-full border-[1.5px] border-edge bg-panel overflow-hidden">
           <div
             className="h-full rounded-full bg-(--accent) transition-[width] duration-500"
             style={{ width: `${(count / goal) * 100}%` }}
@@ -397,7 +397,7 @@ function ChecklistBody({ task, value, accent }) {
   };
 
   return (
-    <div className="border-t-2 border-edge bg-white px-1.5 sm:px-2 pt-1.5 pb-2.5">
+    <div className="border-t-2 border-edge bg-panel px-1.5 sm:px-2 pt-1.5 pb-2.5">
       {items.length === 0 && (
         <p className="px-2 py-3 text-sm text-ink-3">No items yet — add the first one below.</p>
       )}
@@ -427,7 +427,7 @@ function ChecklistBody({ task, value, accent }) {
                   aria-label="Save item"
                   onClick={saveEdit}
                   disabled={!editDraft.trim()}
-                  className="grid place-items-center w-10 h-10 rounded-lg text-emerald-600 hover:bg-ink/[0.06] disabled:opacity-40 transition-colors"
+                  className="grid place-items-center w-10 h-10 rounded-lg text-emerald-400 hover:bg-ink/[0.06] disabled:opacity-40 transition-colors"
                 >
                   <Check className="w-4 h-4" />
                 </button>
@@ -516,7 +516,7 @@ function ChecklistBody({ task, value, accent }) {
           type="submit"
           aria-label="Add item"
           disabled={!draft.trim()}
-          className="shrink-0 grid place-items-center w-10 h-10 rounded-lg bg-(--accent) text-ink toon-btn disabled:opacity-35 disabled:cursor-not-allowed transition"
+          className="shrink-0 grid place-items-center w-10 h-10 rounded-lg bg-(--accent) text-onfill toon-btn disabled:opacity-35 disabled:cursor-not-allowed transition"
         >
           <Plus className="w-5 h-5" strokeWidth={2.5} />
         </button>
@@ -562,7 +562,7 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
   return (
     <div
       style={{ "--accent": accent }}
-      className="rounded-2xl border-[2.5px] border-edge bg-white toon-card"
+      className="rounded-2xl border-[2.5px] border-edge bg-panel toon-card"
     >
       <div className="flex items-center gap-1 pl-3 pr-1.5">
         <button

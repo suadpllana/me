@@ -12,9 +12,9 @@ export default function CheckMark({ state = "off", size = 22, className = "" }) 
       style={{
         width: size,
         height: size,
-        borderColor: muted ? "rgba(42,34,80,0.45)" : "#2a2250",
-        background: on ? "var(--accent)" : muted ? "rgba(42,34,80,0.12)" : "#fff",
-        boxShadow: on ? "2px 2px 0 #2a2250" : "inset 0 -3px 0 rgba(42,34,80,0.08)",
+        borderColor: muted ? "rgba(255,255,255,0.3)" : "#07051a",
+        background: on ? "var(--accent)" : muted ? "rgba(255,255,255,0.12)" : "#f5f1ff",
+        boxShadow: on ? "2px 2px 0 #07051a" : "inset 0 -3px 0 rgba(7,5,26,0.18)",
       }}
     >
       {(on || muted) && (
@@ -22,7 +22,7 @@ export default function CheckMark({ state = "off", size = 22, className = "" }) 
           viewBox="0 0 24 24"
           className="w-[70%] h-[70%] check-anim"
           fill="none"
-          stroke={muted ? "rgba(42,34,80,0.55)" : "#2a2250"}
+          stroke={muted ? "rgba(255,255,255,0.7)" : "#07051a"}
           strokeWidth="3.5"
           strokeLinecap="round"
           strokeLinejoin="round"

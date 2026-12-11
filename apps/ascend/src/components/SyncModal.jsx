@@ -112,14 +112,14 @@ export default function SyncModal({ onClose }) {
             <button
               type="button"
               onClick={disconnect}
-              className="h-10 px-3 rounded-lg text-sm font-semibold text-red-600 hover:bg-red-500/10 transition-colors"
+              className="h-10 px-3 rounded-lg text-sm font-semibold text-red-400 hover:bg-red-500/10 transition-colors"
             >
               Turn off sync
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="h-10 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-system text-ink toon-btn hover:brightness-110 transition"
+              className="h-10 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-system text-onfill toon-btn hover:brightness-110 transition"
             >
               Done
             </button>
@@ -130,7 +130,7 @@ export default function SyncModal({ onClose }) {
           <button
             type="button"
             onClick={createCode}
-            className="w-full h-12 rounded-xl font-display text-[15px] font-bold tracking-wide bg-system text-ink toon-btn hover:brightness-110 transition"
+            className="w-full h-12 rounded-xl font-display text-[15px] font-bold tracking-wide bg-system text-onfill toon-btn hover:brightness-110 transition"
           >
             Create a new sync code
           </button>
@@ -171,7 +171,7 @@ export default function SyncModal({ onClose }) {
                 Connect
               </button>
             </div>
-            {inputError && <p className="mt-2 text-xs text-red-600">{inputError}</p>}
+            {inputError && <p className="mt-2 text-xs text-red-400">{inputError}</p>}
             <p className="mt-2 text-xs text-ink-3 leading-relaxed">
               Connecting pulls the progress stored under that code onto this device.
             </p>

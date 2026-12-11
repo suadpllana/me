@@ -117,7 +117,7 @@ export default function DayDetail({ dayKey, completions, dailyTasks, today, firs
           Quests cleared
         </p>
         {quests.length === 0 ? (
-          <p className="rounded-xl border-2 border-dashed border-edge px-3.5 py-3 text-sm text-ink-3">
+          <p className="rounded-xl border-2 border-dashed border-ink-3/50 px-3.5 py-3 text-sm text-ink-3">
             No one-time quests cleared {isToday ? "yet today" : "this day"}.
           </p>
         ) : (
@@ -129,7 +129,7 @@ export default function DayDetail({ dayKey, completions, dailyTasks, today, firs
                   onClick={() => open(q.categoryId, q.id)}
                   className="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-ink/[0.04] transition-colors"
                 >
-                  <Trophy className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+                  <Trophy className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
                   <span className="text-sm text-ink truncate">{q.name}</span>
                   <PathTag categoryId={q.categoryId} />
                 </button>

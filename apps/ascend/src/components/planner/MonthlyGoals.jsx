@@ -42,7 +42,7 @@ function GoalRow({ unit }) {
         aria-checked={done}
         onClick={toggle}
         className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left border-2 transition-colors ${
-          done ? "border-transparent bg-(--accent)/12" : "border-transparent hover:border-edge hover:bg-white"
+          done ? "border-transparent bg-(--accent)/12" : "border-transparent hover:border-edge hover:bg-panel-hi"
         }`}
       >
         <span ref={ref} className="shrink-0 pt-px">
@@ -70,9 +70,9 @@ function SlotRow({ row }) {
     <li>
       <Link
         to={`/${row.path.id}?highlight=${encodeURIComponent(row.task.id)}`}
-        className="flex items-center gap-3 px-3 py-2.5 rounded-xl border-2 border-dashed border-edge/40 hover:border-edge hover:bg-white transition-colors"
+        className="flex items-center gap-3 px-3 py-2.5 rounded-xl border-2 border-dashed border-ink-3/50 hover:border-edge hover:bg-panel-hi transition-colors"
       >
-        <span className="shrink-0 grid place-items-center w-[22px] h-[22px] rounded-[8px] border-[2.5px] border-dashed border-edge/60 text-ink-3">
+        <span className="shrink-0 grid place-items-center w-[22px] h-[22px] rounded-[8px] border-[2.5px] border-dashed border-ink-3/50 text-ink-3">
           <Plus className="w-3.5 h-3.5" strokeWidth={3} aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
@@ -101,7 +101,7 @@ function MonthCard({ month, open, onToggle }) {
         aria-expanded={open}
         className="w-full flex items-center gap-3 sm:gap-4 p-4 sm:p-5 text-left"
       >
-        <span className="shrink-0 grid place-items-center w-14 h-14 rounded-2xl bg-(--accent) toon-chip shadow-[3px_3px_0_#2a2250] text-ink">
+        <span className="shrink-0 grid place-items-center w-14 h-14 rounded-2xl bg-(--accent) toon-chip shadow-[3px_3px_0_#07051a] text-onfill">
           <span className="text-center leading-none">
             <span className="block font-brand text-[19px] pt-1">{monthLabel(month.key, { month: "short" }).toUpperCase()}</span>
             <span className="block font-display text-[11px] font-bold">{month.key.slice(0, 4)}</span>
@@ -141,11 +141,11 @@ function MonthCard({ month, open, onToggle }) {
               <section
                 key={path.id}
                 style={{ "--accent": path.accent }}
-                className="rounded-2xl border-[2.5px] border-edge bg-[#fffaf0] p-2"
+                className="rounded-2xl border-[2.5px] border-edge bg-abyss p-2"
                 aria-label={`${path.category.name} goals for ${title}`}
               >
                 <div className="flex items-center gap-2 px-1.5 pt-1 pb-2">
-                  <span className="grid place-items-center w-8 h-8 rounded-xl bg-(--accent) toon-chip text-ink shrink-0">
+                  <span className="grid place-items-center w-8 h-8 rounded-xl bg-(--accent) toon-chip text-onfill shrink-0">
                     <PathIcon id={path.id} className="w-4 h-4" />
                   </span>
                   <Link to={`/${path.id}`} className="font-display text-[15px] font-bold text-ink hover:underline decoration-2">
@@ -189,7 +189,7 @@ export default function MonthlyGoals() {
                 replan();
                 toast({ message: "Plan refreshed from what's still open", icon: RefreshCw, accent: "#9b5cff" });
               }}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-white text-ink font-display text-sm font-bold toon-btn"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-panel text-ink font-display text-sm font-bold toon-btn"
             >
               <RefreshCw className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
               Re-plan
@@ -217,7 +217,7 @@ export default function MonthlyGoals() {
                 document.getElementById(`month-${m.key}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
               className={`shrink-0 w-[76px] rounded-2xl px-2 py-2 text-center toon-btn ${
-                m.current ? "bg-[#ffbe0b]" : openKey === m.key ? "bg-[#e9e1ff]" : "bg-white"
+                m.current ? "bg-[#ffbe0b] [&_span]:!text-onfill" : openKey === m.key ? "bg-panel-hi" : "bg-panel"
               }`}
             >
               <span className="block font-display text-sm font-bold text-ink">
@@ -226,7 +226,7 @@ export default function MonthlyGoals() {
               <span className="block font-mono text-xs font-semibold text-ink-2 tabular">
                 {m.done}/{m.total}
               </span>
-              <span className="mt-1 block h-2 rounded-full border-[1.5px] border-edge bg-white overflow-hidden">
+              <span className="mt-1 block h-2 rounded-full border-[1.5px] border-edge bg-abyss overflow-hidden">
                 <span className="block h-full bg-[#2ec27e]" style={{ width: `${m.total ? (m.done / m.total) * 100 : 0}%` }} />
               </span>
             </button>
@@ -244,7 +244,7 @@ export default function MonthlyGoals() {
           <ChevronDown className={`w-4 h-4 transition-transform ${showHow ? "rotate-180" : ""}`} aria-hidden="true" />
         </button>
         {showHow && (
-          <ul className="mt-2 flex flex-col gap-1.5 rounded-2xl border-2 border-dashed border-edge/50 bg-[#fffaf0] p-3.5 text-sm text-ink-2 leading-relaxed list-disc pl-8">
+          <ul className="mt-2 flex flex-col gap-1.5 rounded-2xl border-2 border-dashed border-ink-3/50 bg-abyss p-3.5 text-sm text-ink-2 leading-relaxed list-disc pl-8">
             <li>
               Every open one-time goal is counted: single quests, each item of a checklist (each book, movie, game…)
               and checklist spots still waiting for an item. Daily habits live in the list above instead.

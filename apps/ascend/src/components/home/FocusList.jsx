@@ -30,7 +30,7 @@ export default function FocusList({ pathIds, variant = "panel", manage = false, 
         <PanelTitle id="focus-title" icon={Crosshair}>
           Focus
         </PanelTitle>
-        <div className="mt-4 rounded-xl border-2 border-dashed border-edge p-4 text-sm text-ink-3 leading-relaxed">
+        <div className="mt-4 rounded-xl border-2 border-dashed border-ink-3/50 p-4 text-sm text-ink-3 leading-relaxed">
           Nothing pinned yet. Open the <span className="text-ink-2">⋯</span> menu on any quest or checklist item
           and choose <span className="text-ink-2 inline-flex items-center gap-1"><Pin className="w-3 h-3 rotate-45" aria-hidden="true" />Pin to focus</span>{" "}
           to keep your priorities here.

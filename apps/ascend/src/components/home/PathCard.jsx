@@ -10,10 +10,10 @@ export default function PathCard({ path }) {
     <Link
       to={`/${path.id}`}
       style={{ "--accent": path.accent }}
-      className="sys-panel sys-panel--flat group flex flex-col p-4 hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-[6px_9px_0_#2a2250] transition-[transform,box-shadow] duration-200"
+      className="sys-panel sys-panel--flat group flex flex-col p-4 hover:-translate-x-0.5 hover:-translate-y-1 hover:shadow-[6px_9px_0_#07051a] transition-[transform,box-shadow] duration-200"
     >
       <div className="flex items-start gap-3">
-        <span className="grid place-items-center w-11 h-11 rounded-xl bg-(--accent) text-ink toon-chip shrink-0 toon-chip">
+        <span className="grid place-items-center w-11 h-11 rounded-xl bg-(--accent) text-onfill toon-chip shrink-0 toon-chip">
           <PathIcon id={path.id} className="w-5 h-5" />
         </span>
         <span className="min-w-0 flex-1">

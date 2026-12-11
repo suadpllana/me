@@ -32,7 +32,7 @@ Changes made to the copied apps:
 - Vite `base` set to `/app/<name>/` (and `BrowserRouter basename` for Vault).
 - Sync endpoint changed to `/.netlify/functions/ascend-sync` / `vault-sync`.
 - Ascend's "Media tracker" link opens the Entertainment tab instead of the old site.
-- Ascend has a cartoon look (cream paper, ink outlines, hard shadows, Fredoka /
+- Ascend has a dark cartoon look (night-purple page, black outlines, hard shadows, Fredoka /
   Nunito / Luckiest Guy fonts) and a **Planner** page (`/self-improvement#/planner`):
   every daily habit in one list, each tagged with its path, plus monthly goals
   that spread every open one-time goal over the months left before 1 July 2027

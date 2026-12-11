@@ -40,7 +40,7 @@ export default function LevelUpOverlay({ from, to, rank, rankUp, burst, onClose 
       style={{ "--accent": rank.color }}
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-[#231c45]/55 backdrop-blur-md animate-fade" />
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-md animate-fade" />
       <div
         aria-hidden="true"
         className="absolute left-1/2 top-1/2 w-[160vmax] h-[160vmax] -translate-x-1/2 -translate-y-1/2 opacity-60"
@@ -106,7 +106,7 @@ export default function LevelUpOverlay({ from, to, rank, rankUp, burst, onClose 
           ref={buttonRef}
           type="button"
           onClick={onClose}
-          className="mt-6 w-full h-12 rounded-xl bg-(--accent) text-ink toon-btn font-display text-base font-bold tracking-wider uppercase hover:brightness-110 transition"
+          className="mt-6 w-full h-12 rounded-xl bg-(--accent) text-onfill toon-btn font-display text-base font-bold tracking-wider uppercase hover:brightness-110 transition"
         >
           Continue
         </button>

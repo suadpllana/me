@@ -37,7 +37,7 @@ export default function NoteModal({ title, context, note = "", accent, onSave, o
             <button
               type="button"
               onClick={() => onSave("")}
-              className="mr-auto inline-flex items-center gap-2 h-11 px-3 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-500/10 transition-colors"
+              className="mr-auto inline-flex items-center gap-2 h-11 px-3 rounded-xl text-sm font-semibold text-red-400 hover:bg-red-500/10 transition-colors"
             >
               <Trash2 className="w-4 h-4" aria-hidden="true" />
               Delete note
@@ -54,7 +54,7 @@ export default function NoteModal({ title, context, note = "", accent, onSave, o
             type="submit"
             form="note-form"
             disabled={!dirty}
-            className="h-11 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-ink toon-btn hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition"
+            className="h-11 px-5 rounded-xl font-display text-sm font-bold tracking-wide bg-(--accent) text-onfill toon-btn hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition"
           >
             Save note
           </button>

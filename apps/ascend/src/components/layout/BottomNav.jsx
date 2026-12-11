@@ -15,7 +15,7 @@ function Bubble({ icon, active }) {
   return (
     <span
       className={`grid place-items-center w-11 h-8 rounded-full border-2 transition-all duration-200 ${
-        active ? "bg-[#ffbe0b] border-edge shadow-[2px_2px_0_#2a2250] -translate-y-0.5" : "border-transparent"
+        active ? "bg-[#ffbe0b] text-onfill border-edge shadow-[2px_2px_0_#07051a] -translate-y-0.5" : "border-transparent"
       }`}
     >
       <Icon className="w-[21px] h-[21px]" strokeWidth={2.4} aria-hidden="true" />
@@ -34,7 +34,7 @@ export default function BottomNav() {
     <>
       <nav
         aria-label="Primary"
-        className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-edge bg-[#fffaf0] pb-[var(--safe-bottom)]"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-edge bg-abyss pb-[var(--safe-bottom)]"
       >
         <div className="mx-auto max-w-md h-[var(--nav-h)] flex items-stretch">
           <NavLink to="/" end className={({ isActive }) => itemClass(isActive)}>

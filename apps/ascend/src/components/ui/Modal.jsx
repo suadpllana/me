@@ -69,7 +69,7 @@ export default function Modal({
   const maxW = size === "sm" ? "sm:max-w-sm" : size === "lg" ? "sm:max-w-lg" : "sm:max-w-md";
   const iconTone =
     tone === "danger"
-      ? "bg-red-500/15 text-red-600 toon-chip"
+      ? "bg-red-500/15 text-red-400 toon-chip"
       : "bg-(--accent)/15 text-(--accent-ink) toon-chip";
 
   return createPortal(
@@ -77,7 +77,7 @@ export default function Modal({
       className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4"
       style={accent ? { "--accent": accent } : undefined}
     >
-      <div className="absolute inset-0 bg-[#231c45]/45 backdrop-blur-sm animate-fade" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade" onClick={onClose} />
       <div
         ref={panelRef}
         role="dialog"

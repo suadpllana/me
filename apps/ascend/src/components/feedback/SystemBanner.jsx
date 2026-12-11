@@ -39,7 +39,7 @@ export default function SystemBanner({ banner, burst, onClose }) {
             Complete — all {banner.total} habits cleared
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-2">
-            <Flame className="w-4 h-4 text-orange-600" aria-hidden="true" />
+            <Flame className="w-4 h-4 text-orange-400" aria-hidden="true" />
             {banner.streak}-day streak · penalty zone avoided
           </p>
         </div>

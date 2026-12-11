@@ -17,7 +17,7 @@ function MainLink({ to, end, icon, children }) {
       className={({ isActive }) =>
         `group flex items-center gap-3 h-11 px-3 rounded-2xl font-display text-[15px] font-semibold border-2 transition-all ${
           isActive
-            ? "bg-[#ffbe0b] text-ink border-edge shadow-[3px_3px_0_#2a2250] -translate-y-px"
+            ? "bg-[#ffbe0b] text-onfill border-edge shadow-[3px_3px_0_#07051a] -translate-y-px"
             : "text-ink-2 border-transparent hover:text-ink hover:bg-ink/[0.05]"
         }`
       }
@@ -32,7 +32,7 @@ function MainLink({ to, end, icon, children }) {
 export default function Sidebar() {
   const { paths } = useGame();
   return (
-    <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-[272px] flex-col border-r-[3px] border-edge bg-[#fffaf0] pt-[env(safe-area-inset-top,0px)]">
+    <aside className="hidden lg:flex fixed inset-y-0 left-0 z-40 w-[272px] flex-col border-r-[3px] border-edge bg-abyss pt-[env(safe-area-inset-top,0px)]">
       <div className="px-5 pt-5 pb-4">
         <Brand />
       </div>
@@ -63,14 +63,14 @@ export default function Sidebar() {
               className={({ isActive }) =>
                 `relative flex items-center gap-3 px-3 py-2 rounded-2xl border-2 transition-all ${
                   isActive
-                    ? "bg-(--accent)/20 border-edge shadow-[3px_3px_0_#2a2250] -translate-y-px"
+                    ? "bg-(--accent)/20 border-edge shadow-[3px_3px_0_#07051a] -translate-y-px"
                     : "border-transparent hover:bg-ink/[0.05]"
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <span className={`grid place-items-center w-9 h-9 rounded-xl bg-(--accent) text-ink toon-chip shrink-0 ${isActive ? "animate-wiggle" : ""}`}>
+                  <span className={`grid place-items-center w-9 h-9 rounded-xl bg-(--accent) text-onfill toon-chip shrink-0 ${isActive ? "animate-wiggle" : ""}`}>
                     <PathIcon id={p.id} className="w-4 h-4" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -82,7 +82,7 @@ export default function Sidebar() {
                       </span>
                       <span className="font-mono text-[11px] text-ink-3 tabular">{p.journey.pct}%</span>
                     </span>
-                    <span className="mt-1.5 block h-2.5 rounded-full border-2 border-edge bg-white overflow-hidden">
+                    <span className="mt-1.5 block h-2.5 rounded-full border-2 border-edge bg-panel overflow-hidden">
                       <span
                         className="block h-full bg-(--accent) transition-[width] duration-700"
                         style={{ width: `${p.journey.pct}%` }}

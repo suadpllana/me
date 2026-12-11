@@ -24,9 +24,31 @@
 // The plan is frozen for the month it was made in (stored in localStorage), so
 // clearing a goal never reshuffles the rest. When a new month starts, whatever
 // is still open is spread again over the months that remain.
+//
+// You choose: any goal can be put in a month by hand ("picks"). A pick never
+// changes on its own; it holds until you move it again or set it back to
+// automatic. Picks are synced (see readPicks), and only the goals you haven't
+// placed are spread automatically. A picked goal whose month has passed while
+// still open is carried into the current month.
 import { DEADLINE_DATE, checklistGoal, dayKey, isTaskComplete } from "./tasks.js";
 
 export const PLAN_VERSION = 2;
+
+// Picks live in the synced notes map under "__month::<unitKey>" → "YYYY-MM"
+// ("" = back to automatic). The notes map syncs key by key and both Ascend
+// sites keep keys they don't know, so picks survive every sync.
+export const PICK_PREFIX = "__month::";
+export const pickKey = (unitKey) => `${PICK_PREFIX}${unitKey}`;
+
+export function readPicks(notes = {}) {
+  const picks = {};
+  for (const [key, value] of Object.entries(notes)) {
+    if (key.startsWith(PICK_PREFIX) && /^\d{4}-\d{2}$/.test(value ?? "")) {
+      picks[key.slice(PICK_PREFIX.length)] = value;
+    }
+  }
+  return picks;
+}
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -151,13 +173,50 @@ export function makePlan(units, months) {
 export const planIsFresh = (plan, months) =>
   !!plan && plan.v === PLAN_VERSION && plan.month === months[0].key && plan.assign;
 
-// Lay the live units onto the stored plan. Units added after the plan was made
-// take the month of a slot of the same checklist that has since been used up,
-// else the month that is lightest for its length. Units that were already done
-// before the plan was made are left out.
-export function buildPlan(units, plan, months) {
+// Lay the live units onto the stored plan. Your picks come first (an open
+// goal picked for a month that has passed is carried into this month; one
+// picked past the last month goes in the last). Other units added after the
+// plan was made take the month of a slot of the same checklist that has since
+// been used up, else the month that is lightest for its length. Units that
+// were already done before the plan was made are left out.
+// Each unit comes back with `month`, `picked` and, when carried, `carriedFrom`.
+export function buildPlan(units, plan, months, picks = {}) {
   const byKey = Object.fromEntries(months.map((m) => [m.key, { ...m, units: [] }]));
   const liveKeys = new Set(units.map((u) => u.key));
+  const first = months[0].key;
+  const last = months[months.length - 1].key;
+  // An empty checklist spot you placed that has since been filled with a real
+  // item hands its month to that item (the newest open items of the list).
+  const spotPicks = {};
+  for (const [key, month] of Object.entries(picks)) {
+    if (!key.includes("::#") || liveKeys.has(key)) continue;
+    (spotPicks[key.split("::")[0]] ??= []).push({ key, month });
+  }
+  const inherited = {}; // item key → { key: spot key, month }
+  for (const [taskId, list] of Object.entries(spotPicks)) {
+    const open = units.filter((u) => u.kind === "item" && u.task.id === taskId && !u.done && !picks[u.key]);
+    list.sort((a, b) => a.month.localeCompare(b.month));
+    open.slice(-list.length).forEach((u, i) => {
+      inherited[u.key] = list[i];
+    });
+  }
+
+  const auto = [];
+  for (const u of units) {
+    const spot = picks[u.key] ? null : inherited[u.key];
+    const pick = picks[u.key] ?? spot?.month;
+    if (!pick) {
+      auto.push(u);
+      continue;
+    }
+    const tag = spot ? { picked: true, spotKey: spot.key } : { picked: true };
+    if (pick < first) {
+      if (!u.done) byKey[first].units.push({ ...u, ...tag, carriedFrom: pick });
+      continue;
+    }
+    const month = byKey[pick] ? pick : last;
+    byKey[month].units.push({ ...u, ...tag });
+  }
 
   // Months freed by slots that turned into real items, per checklist.
   const freed = {};
@@ -169,7 +228,7 @@ export function buildPlan(units, plan, months) {
   for (const list of Object.values(freed)) list.sort();
 
   const extra = [];
-  for (const u of units) {
+  for (const u of auto) {
     const month = plan.assign[u.key];
     if (month && byKey[month]) byKey[month].units.push(u);
     else if (!u.done || !month) extra.push(u);
@@ -191,6 +250,7 @@ export function buildPlan(units, plan, months) {
   return months.map((m) => {
     const entry = byKey[m.key];
     entry.units.sort((a, b) => order.get(a.key) - order.get(b.key));
+    for (const [i, u] of entry.units.entries()) entry.units[i] = { ...u, month: m.key, picked: !!u.picked };
     const done = entry.units.filter((u) => u.done).length;
     return { ...entry, done, total: entry.units.length, open: entry.units.length - done };
   });
@@ -210,9 +270,21 @@ export function groupMonth(units) {
     const entry = byPath.get(u.path.id);
     if (u.kind === "slot") {
       const s = entry.slots.get(u.task.id);
-      if (s) s.count++;
-      else {
-        const row = { kind: "slot", key: `slots:${u.task.id}`, task: u.task, path: u.path, count: 1 };
+      if (s) {
+        s.count++;
+        s.keys.push(u.key);
+        s.picked = s.picked && !!u.picked;
+      } else {
+        const row = {
+          kind: "slot",
+          key: `slots:${u.task.id}`,
+          task: u.task,
+          path: u.path,
+          count: 1,
+          keys: [u.key],
+          month: u.month,
+          picked: !!u.picked,
+        };
         entry.slots.set(u.task.id, row);
         entry.rows.push(row);
       }

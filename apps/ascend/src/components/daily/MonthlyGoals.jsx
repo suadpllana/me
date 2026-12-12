@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarRange, Check, ChevronDown, Info, Minus, Pencil, Pin, Plus, RotateCcw, Search, Undo2 } from "lucide-react";
+import { CalendarRange, Check, ChevronDown, Inbox, Info, Minus, Pencil, Pin, Plus, RotateCcw, Search, Undo2, X } from "lucide-react";
 import { useMonthPlan } from "../../hooks/useMonthPlan";
 import { useProgress } from "../../hooks/useLocalStorage";
 import { useQuestActions } from "../../hooks/useQuestActions";
@@ -20,23 +20,19 @@ const fmt = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10);
 const short = (key) => monthLabel(key, { month: "short" });
 const long = (key) => monthLabel(key, { month: "long" });
 
-// Month picker shown on each goal while editing: "Auto" (the plan places it)
-// or a month of your choice, which then stays put until you change it.
-function MonthSelect({ value, current, months, onChange, label }) {
+// Shown on each goal while editing: takes it out of the month, back to the
+// unassigned goals you can add to any month.
+function RemoveButton({ label, onClick }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
+    <button
+      type="button"
+      onClick={onClick}
       aria-label={label}
-      className="shrink-0 h-9 max-w-[7.5rem] rounded-xl border-2 border-edge bg-panel px-2 font-display text-[13px] font-bold text-ink shadow-[2px_2px_0_#07051a] focus:outline-none focus:border-[#ffbe0b] cursor-pointer"
+      title={label}
+      className="shrink-0 grid place-items-center w-9 h-9 rounded-xl bg-panel text-ink-2 hover:text-[#ff9a9d] toon-btn"
     >
-      <option value="">Auto · {short(current)}</option>
-      {months.map((m) => (
-        <option key={m.key} value={m.key}>
-          {monthLabel(m.key, { month: "short", year: "2-digit" })}
-        </option>
-      ))}
-    </select>
+      <X className="w-4 h-4" strokeWidth={3} aria-hidden="true" />
+    </button>
   );
 }
 
@@ -49,18 +45,12 @@ function PickTag({ unit }) {
       </span>
     );
   }
-  if (!unit.picked) return null;
-  return (
-    <span className="inline-flex items-center gap-1 h-5 px-1.5 rounded-md bg-[#ffbe0b]/15 text-[#ffd76a] text-[11px] font-bold" title="You put this goal here">
-      <Pin className="w-3 h-3 rotate-45" aria-hidden="true" />
-      your pick
-    </span>
-  );
+  return null;
 }
 
 // One goal: a single quest or one checklist item. Ticking it here is the same
-// as ticking it on its path page. While editing, a month picker moves it.
-function GoalRow({ unit, editing, months, onPick }) {
+// as ticking it on its path page. While editing, it can be taken out.
+function GoalRow({ unit, editing, onRemove }) {
   const [progress] = useProgress();
   const { update } = useQuestActions();
   const ref = useRef(null);
@@ -99,7 +89,7 @@ function GoalRow({ unit, editing, months, onPick }) {
           >
             {name}
           </span>
-          {(unit.kind === "item" || unit.picked) && (
+          {(unit.kind === "item" || unit.carriedFrom) && (
             <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
               <PickTag unit={unit} />
               {unit.kind === "item" && <span className="truncate">from {task.name}</span>}
@@ -109,13 +99,7 @@ function GoalRow({ unit, editing, months, onPick }) {
       </button>
       {editing && (
         <span className="pt-1.5">
-          <MonthSelect
-            value={unit.picked ? unit.month : ""}
-            current={unit.month}
-            months={months}
-            onChange={(m) => onPick([unit.key], m, name, unit.spotKey)}
-            label={`Month for ${name}`}
-          />
+          <RemoveButton label={`Remove ${name} from ${long(unit.month)}`} onClick={() => onRemove([unit.key], name, unit.spotKey)} />
         </span>
       )}
     </li>
@@ -124,7 +108,7 @@ function GoalRow({ unit, editing, months, onPick }) {
 
 // A checklist that still needs items added (e.g. 60 YouTube essays, none
 // listed yet): shown as "N × name", with a link to the path.
-function SlotRow({ row, editing, months, onPick }) {
+function SlotRow({ row, editing, onRemove }) {
   const label = `${row.count} × ${row.task.name}`;
   return (
     <li className="flex items-start gap-1.5">
@@ -138,102 +122,75 @@ function SlotRow({ row, editing, months, onPick }) {
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold leading-snug text-ink">{label}</span>
           <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
-            <PickTag unit={row} />
             Add them to the checklist as you go
           </span>
         </span>
       </Link>
       {editing && (
         <span className="pt-1.5">
-          <MonthSelect
-            value={row.picked ? row.month : ""}
-            current={row.month}
-            months={months}
-            onChange={(m) => onPick(row.keys, m, label)}
-            label={`Month for ${label}`}
-          />
+          <RemoveButton label={`Remove ${label} from ${long(row.month)}`} onClick={() => onRemove(row.keys, label)} />
         </span>
       )}
     </li>
   );
 }
 
-// One goal you can pull into the month. A goal already in that month is shown
-// ticked and can't be picked again.
-function GoalOption({ name, unit, here, on, onToggle }) {
-  const inHere = unit.month === here;
+// One unassigned goal you can put in the month.
+function GoalOption({ name, on, onToggle }) {
   return (
     <li className="min-w-0">
       <button
         type="button"
         role="checkbox"
-        aria-checked={inHere || on}
-        aria-disabled={inHere}
-        onClick={inHere ? undefined : onToggle}
-        title={inHere ? `Already in ${long(here)}` : `Now in ${long(unit.month)}`}
+        aria-checked={on}
+        onClick={onToggle}
         className={`w-full h-full flex items-start gap-2.5 rounded-xl border-2 px-2.5 py-2 text-left transition-colors ${
-          inHere
-            ? "border-transparent opacity-55 cursor-default"
-            : on
-              ? "border-edge bg-(--accent)/15"
-              : "border-transparent hover:border-edge hover:bg-panel-hi"
+          on ? "border-edge bg-(--accent)/15" : "border-transparent hover:border-edge hover:bg-panel-hi"
         }`}
       >
         <span className="shrink-0 pt-px">
-          <CheckMark state={inHere || on ? "on" : "off"} size={20} />
+          <CheckMark state={on ? "on" : "off"} size={20} />
         </span>
         <span className="min-w-0 flex-1 text-sm font-semibold text-ink leading-snug break-words">{name}</span>
-        <span className="shrink-0 mt-px h-5 px-1.5 rounded-md bg-ink/[0.08] text-[11px] font-bold leading-5 text-ink-3">
-          {inHere ? "here" : short(unit.month)}
-        </span>
       </button>
     </li>
   );
 }
 
-// A checklist (books, movies, anime…) with every open item listed together,
-// in the same order as on its path page, plus its empty spots if it has any.
-function ListOption({ block, here, chosen, toggle, setMany, spots, setSpots }) {
+// A checklist (books, movies, anime…) with all its unassigned items listed
+// together, in the same order as on its path page, plus its empty spots.
+function ListOption({ block, chosen, toggle, setMany, spots, setSpots }) {
   const { task, items, slots } = block;
-  const free = items.filter((u) => u.month !== here);
-  const hereCount = items.length - free.length;
-  const allOn = free.length > 0 && free.every((u) => chosen[u.key]);
-  const freeSlots = slots.filter((u) => u.month !== here).length;
-  const hereSlots = slots.length - freeSlots;
+  const allOn = items.length > 0 && items.every((u) => chosen[u.key]);
   const n = spots[task.id] ?? 0;
 
   return (
     <div className="rounded-2xl border-2 border-edge bg-abyss p-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 pb-1.5">
         <span className="font-display text-[15px] font-bold text-ink">{task.name}</span>
-        <span className="text-xs text-ink-3">
-          {items.length + slots.length} open
-          {hereCount + hereSlots > 0 && ` · ${hereCount + hereSlots} already here`}
-        </span>
-        {free.length > 1 && (
+        <span className="text-xs text-ink-3">{items.length + slots.length} unassigned</span>
+        {items.length > 1 && (
           <button
             type="button"
-            onClick={() => setMany(free, !allOn)}
+            onClick={() => setMany(items, !allOn)}
             className="ml-auto h-7 px-2.5 rounded-lg bg-panel text-ink font-display text-xs font-bold toon-btn"
           >
-            {allOn ? "Clear" : `Select all ${free.length}`}
+            {allOn ? "Clear" : `Select all ${items.length}`}
           </button>
         )}
       </div>
       {items.length > 0 && (
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1">
           {items.map((u) => (
-            <GoalOption key={u.key} name={u.item.name} unit={u} here={here} on={!!chosen[u.key]} onToggle={() => toggle(u.key)} />
+            <GoalOption key={u.key} name={u.item.name} on={!!chosen[u.key]} onToggle={() => toggle(u.key)} />
           ))}
         </ul>
       )}
-      {freeSlots > 0 && (
+      {slots.length > 0 && (
         <div className="mt-1 flex items-center gap-3 rounded-xl border-2 border-dashed border-ink-3/50 px-2.5 py-2">
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-ink leading-snug">Spots still to fill</span>
-            <span className="block text-xs text-ink-3">
-              {freeSlots} not listed yet{hereSlots > 0 && ` · ${hereSlots} already here`}
-            </span>
+            <span className="block text-xs text-ink-3">{slots.length} not listed on the checklist yet</span>
           </span>
           <span className="flex items-center gap-1.5">
             <button
@@ -251,7 +208,7 @@ function ListOption({ block, here, chosen, toggle, setMany, spots, setSpots }) {
             <button
               type="button"
               aria-label={`One more ${task.name} spot`}
-              disabled={n >= freeSlots}
+              disabled={n >= slots.length}
               onClick={() => setSpots(task.id, n + 1)}
               className="grid place-items-center w-8 h-8 rounded-lg bg-panel toon-btn disabled:opacity-40"
             >
@@ -264,10 +221,11 @@ function ListOption({ block, here, chosen, toggle, setMany, spots, setSpots }) {
   );
 }
 
-// Pick goals to do in `month`, laid out like the path pages: each path, its
-// quests and checklists in order, and every open item of a checklist listed
-// together (all the movies, all the anime…).
-function AddGoalsModal({ month, months, onAdd, onClose }) {
+// Pick goals to do in `month` from the ones that are in no month yet, laid out
+// like the path pages: each path, its quests and checklists in order, and every
+// unassigned item of a checklist listed together. Goals already in a month
+// don't show here; take one out of its month first to move it.
+function AddGoalsModal({ month, unassigned, onAdd, onClose }) {
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState({}); // unit key → true
   const [spots, setSpotCounts] = useState({}); // task id → empty spots to add
@@ -275,10 +233,9 @@ function AddGoalsModal({ month, months, onAdd, onClose }) {
 
   // path → blocks: a single quest, or a checklist with its items and spots.
   const tree = useMemo(() => {
-    const open = months.flatMap((m) => m.units.filter((u) => !u.done)).sort((a, b) => a.order - b.order);
     const paths = [];
     const byPath = new Map();
-    for (const u of open) {
+    for (const u of unassigned) {
       let p = byPath.get(u.path.id);
       if (!p) {
         p = { path: u.path, blocks: [], lists: new Map() };
@@ -298,7 +255,7 @@ function AddGoalsModal({ month, months, onAdd, onClose }) {
       (u.kind === "item" ? b.items : b.slots).push(u);
     }
     return paths;
-  }, [months]);
+  }, [unassigned]);
 
   const q = query.trim().toLowerCase();
   const has = (s) => s.toLowerCase().includes(q);
@@ -336,14 +293,13 @@ function AddGoalsModal({ month, months, onAdd, onClose }) {
   const setSpots = (taskId, n) => setSpotCounts((prev) => ({ ...prev, [taskId]: Math.max(0, n) }));
 
   const count = Object.keys(chosen).length + Object.values(spots).reduce((n, k) => n + k, 0);
-  const openCount = tree.reduce((n, p) => n + p.blocks.reduce((k, b) => k + (b.kind === "task" ? 1 : b.items.length + b.slots.length), 0), 0);
 
   const submit = () => {
     const keys = Object.keys(chosen);
     for (const p of tree) {
       for (const b of p.blocks) {
         const n = b.kind === "list" ? spots[b.task.id] : 0;
-        if (n) keys.push(...b.slots.filter((u) => u.month !== here).slice(0, n).map((u) => u.key));
+        if (n) keys.push(...b.slots.slice(0, n).map((u) => u.key));
       }
     }
     if (keys.length) onAdd(keys);
@@ -357,7 +313,7 @@ function AddGoalsModal({ month, months, onAdd, onClose }) {
       icon={Plus}
       size="xl"
       title={`Add goals to ${long(here)}`}
-      description="Pick what you want to get done this month. It moves here and stays until you change it."
+      description={`${unassigned.length} goal${unassigned.length === 1 ? " isn't" : "s aren't"} in any month yet. Pick what you want to get done in ${long(here)}.`}
       footer={
         <>
           <button
@@ -378,23 +334,27 @@ function AddGoalsModal({ month, months, onAdd, onClose }) {
         </>
       }
     >
-      <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3 pointer-events-none" aria-hidden="true" />
-        <input
-          data-autofocus
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search books, movies, anime, quests…"
-          aria-label="Search goals"
-          className="w-full h-11 rounded-xl border-2 border-edge bg-void/70 pl-10 pr-3 text-sm text-ink placeholder:text-ink-3/80 focus:outline-none focus:border-[#ffbe0b]/70"
-        />
-      </div>
+      {unassigned.length > 0 && (
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3 pointer-events-none" aria-hidden="true" />
+          <input
+            data-autofocus
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search books, movies, anime, quests…"
+            aria-label="Search goals"
+            className="w-full h-11 rounded-xl border-2 border-edge bg-void/70 pl-10 pr-3 text-sm text-ink placeholder:text-ink-3/80 focus:outline-none focus:border-[#ffbe0b]/70"
+          />
+        </div>
+      )}
 
       <div className="mt-3 flex flex-col gap-4 max-h-[min(58vh,620px)] overflow-y-auto overscroll-contain pr-1 -mr-1">
         {shown.length === 0 && (
           <p className="rounded-xl border-2 border-dashed border-ink-3/50 p-4 text-sm text-ink-3 text-center">
-            {openCount === 0 ? "Every goal is done!" : `Nothing matches “${query}”.`}
+            {unassigned.length === 0
+              ? "Every open goal is already in a month. Remove one from its month to move it here."
+              : `Nothing matches “${query}”.`}
           </p>
         )}
         {shown.map(({ path, blocks }) => {
@@ -417,14 +377,13 @@ function AddGoalsModal({ month, months, onAdd, onClose }) {
                 part.kind === "tasks" ? (
                   <ul key={part.key} className="grid grid-cols-1 sm:grid-cols-2 gap-1">
                     {part.list.map((b) => (
-                      <GoalOption key={b.key} name={b.task.name} unit={b.unit} here={here} on={!!chosen[b.key]} onToggle={() => toggle(b.key)} />
+                      <GoalOption key={b.key} name={b.task.name} on={!!chosen[b.key]} onToggle={() => toggle(b.key)} />
                     ))}
                   </ul>
                 ) : (
                   <ListOption
                     key={part.key}
                     block={part}
-                    here={here}
                     chosen={chosen}
                     toggle={toggle}
                     setMany={setMany}
@@ -441,13 +400,12 @@ function AddGoalsModal({ month, months, onAdd, onClose }) {
   );
 }
 
-function MonthCard({ month, open, onToggle, editing, months, onPick, onAdd }) {
+function MonthCard({ month, open, onToggle, editing, onRemove, onAdd }) {
   const groups = groupMonth(month.units);
   const left = month.open;
   const pct = month.total ? month.done / month.total : 0;
   const title = monthLabel(month.key);
   const accent = month.current ? "#ffbe0b" : "#5b6cff";
-  const picked = month.units.filter((u) => u.picked).length;
 
   return (
     <Panel as="article" accent={accent} brackets={month.current && left === 0 && month.total > 0} edge={month.current} className="p-0" aria-label={title}>
@@ -471,16 +429,10 @@ function MonthCard({ month, open, onToggle, editing, months, onPick, onAdd }) {
                 This month
               </span>
             )}
-            {picked > 0 && (
-              <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full border-2 border-edge bg-panel-hi text-[#ffd76a] font-display text-[11px] font-bold">
-                <Pin className="w-3 h-3 rotate-45" aria-hidden="true" />
-                {picked} picked
-              </span>
-            )}
           </span>
           <span className="block mt-0.5 text-sm text-ink-3">
             {month.total === 0
-              ? "Nothing planned"
+              ? "Nothing planned yet"
               : left === 0
                 ? `All ${month.total} goals done!`
                 : `${left} of ${month.total} goals left · ~${fmt(perWeek(left, month.days))} a week · ${month.days} day${month.days === 1 ? "" : "s"}${month.current ? " left" : ""}`}
@@ -537,9 +489,9 @@ function MonthCard({ month, open, onToggle, editing, months, onPick, onAdd }) {
                     <ul className="flex flex-col gap-0.5">
                       {rows.map((r) =>
                         r.kind === "slot" ? (
-                          <SlotRow key={r.key} row={r} editing={editing} months={months} onPick={onPick} />
+                          <SlotRow key={r.key} row={r} editing={editing} onRemove={onRemove} />
                         ) : (
-                          <GoalRow key={r.key} unit={r} editing={editing} months={months} onPick={onPick} />
+                          <GoalRow key={r.key} unit={r} editing={editing} onRemove={onRemove} />
                         )
                       )}
                     </ul>
@@ -554,11 +506,11 @@ function MonthCard({ month, open, onToggle, editing, months, onPick, onAdd }) {
   );
 }
 
-// Goals for each month until the deadline. You choose what goes where (Edit
-// plan); whatever you haven't placed is spread automatically so everything
-// still open is done by the deadline (see data/plan.js for the math).
+// Goals for each month until the deadline. Every month starts empty: you
+// choose what goes in it (Edit plan → Add goals), and a goal stays there until
+// you take it out. Goals in no month are "unassigned" (see data/plan.js).
 export default function MonthlyGoals() {
-  const { months, totals, pick, clearPicks } = useMonthPlan();
+  const { months, unassigned, totals, pick, clearPicks } = useMonthPlan();
   const toast = useToast();
   const [openKey, setOpenKey] = useState(() => months[0]?.key);
   const [showHow, setShowHow] = useState(false);
@@ -566,21 +518,28 @@ export default function MonthlyGoals() {
   const [adding, setAdding] = useState(null); // month key
   const [confirmClear, setConfirmClear] = useState(false);
   const totalDays = months.reduce((n, m) => n + m.days, 0);
-  const pickedCount = months.reduce((n, m) => n + m.units.filter((u) => u.picked).length, 0);
+  const free = totals.unassigned;
 
-  // `spotKey`: the filled checklist spot this goal took its month from; any
-  // new choice replaces that one.
-  const onPick = (keys, month, name, spotKey) => {
-    pick(keys, month);
+  // Take goals out of their month. `spotKey`: the filled checklist spot this
+  // goal took its month from, which is cleared too.
+  const onRemove = (keys, name, spotKey) => {
+    pick(keys, "");
     if (spotKey) pick([spotKey], "");
     toast({
-      message: month ? `${name} → ${long(month)}` : `${name} is back on the automatic plan`,
-      icon: month ? Pin : RotateCcw,
+      title: "Removed from the month",
+      message: `${name} is unassigned again`,
+      icon: Undo2,
       accent: "#ffbe0b",
     });
   };
 
   const addMonth = months.find((m) => m.key === adding);
+  const unassignedChip = (
+    <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border-2 border-edge bg-panel-hi font-display text-sm font-bold text-ink">
+      <Inbox className="w-4 h-4 text-[#ffd76a]" aria-hidden="true" />
+      {free} unassigned
+    </span>
+  );
 
   return (
     <section aria-labelledby="monthly-title" className="flex flex-col gap-4">
@@ -612,28 +571,33 @@ export default function MonthlyGoals() {
           {totals.open} goals left · {months.length} months · done by {DEADLINE}
         </p>
         <p className="mt-1 text-sm text-ink-2">
-          About <span className="font-bold text-ink">{fmt(perWeek(totals.open, totalDays))} goals a week</span>.{" "}
-          {pickedCount > 0
-            ? `${pickedCount} placed by you, the rest spread automatically.`
-            : "Spread automatically for now: tap Edit plan to choose your own."}
+          {totals.assigned} in a month, <span className="font-bold text-ink">{free} not in any month yet</span>. About{" "}
+          {fmt(perWeek(totals.open, totalDays))} goals a week finishes everything in time.
+          {!editing && free > 0 && " Tap Edit plan to fill your months."}
         </p>
 
         {editing && (
           <div className="mt-4 rounded-2xl border-2 border-edge bg-[#ffbe0b]/10 p-3.5 text-sm text-ink-2 leading-relaxed">
-            <p>
-              <span className="font-bold text-ink">You're planning.</span> Open a month and use{" "}
-              <span className="font-bold text-ink">Add goals</span> to pull in what you want to finish then, or change
-              the month next to any goal. Your picks are saved and synced, and they stay put until you change them.
-              &ldquo;Auto&rdquo; hands a goal back to the automatic plan.
+            <div className="flex flex-wrap items-center gap-2">
+              {unassignedChip}
+              <span className="font-semibold text-ink">
+                {free === 0 ? "Every open goal is in a month." : `goal${free === 1 ? " isn't" : "s aren't"} in any month yet`}
+              </span>
+            </div>
+            <p className="mt-2">
+              Open a month and tap <span className="font-bold text-ink">Add goals</span> to choose from the unassigned
+              goals. A goal you add stays in that month and no longer shows when adding to other months. Tap{" "}
+              <X className="inline w-3.5 h-3.5 -mt-0.5" strokeWidth={3} aria-label="remove" /> on a goal to take it out
+              of its month, and it's unassigned again. Your months are saved and synced.
             </p>
-            {pickedCount > 0 && (
+            {totals.planned > 0 && (
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
                 className="mt-2.5 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-panel text-ink font-display text-sm font-bold toon-btn"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
-                Clear all my picks
+                Empty every month
               </button>
             )}
           </div>
@@ -670,31 +634,24 @@ export default function MonthlyGoals() {
           className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink"
         >
           <Info className="w-4 h-4" aria-hidden="true" />
-          How is this worked out?
+          How does this work?
           <ChevronDown className={`w-4 h-4 transition-transform ${showHow ? "rotate-180" : ""}`} aria-hidden="true" />
         </button>
         {showHow && (
           <ul className="mt-2 flex flex-col gap-1.5 rounded-2xl border-2 border-dashed border-ink-3/50 bg-abyss p-3.5 text-sm text-ink-2 leading-relaxed list-disc pl-8">
+            <li>Every month starts empty. Nothing is placed for you: you choose what goes in each month.</li>
             <li>
-              You decide first: goals you put in a month (Edit plan) stay there until you move them. If one is still
-              open when its month ends, it carries into the current month.
+              Goals are your one-time quests, each item of a checklist (each book, movie, anime…) and checklist spots
+              still waiting for an item. Daily tasks live in the list above.
             </li>
             <li>
-              Every other open one-time goal is spread automatically: single quests, each item of a checklist (each
-              book, movie, game…) and checklist spots still waiting for an item. Daily habits live in the list above.
+              A goal can be in one month at a time. Once it's in a month it disappears from Add goals everywhere; take it
+              out of its month to make it unassigned again.
             </li>
+            <li>A goal still open when its month ends carries into the current month.</li>
             <li>
-              Each month gets a share of that work equal to its share of the {totalDays} days left, and each list is
-              spread evenly and in order: 20 movies over 7 months is about 3 a month, and the 1st book comes before the
-              2nd. Items that name a month (&ldquo;January - 3600€&rdquo;) go in that month.
-            </li>
-            <li>
-              Milestones that can only be ticked at the end (finishing university, the full-time job, the physique
-              goal…) and the car sit in the final month.
-            </li>
-            <li>
-              The automatic part stays fixed for the month, so ticking goals off never shuffles the rest. When a new
-              month starts, whatever is still open and not placed by you is spread again.
+              To finish all {totals.open} open goals by {DEADLINE} you need about {fmt(perWeek(totals.open, totalDays))} a
+              week over the {totalDays} days left.
             </li>
           </ul>
         )}
@@ -707,8 +664,7 @@ export default function MonthlyGoals() {
             open={openKey === m.key}
             onToggle={() => setOpenKey((k) => (k === m.key ? null : m.key))}
             editing={editing}
-            months={months}
-            onPick={onPick}
+            onRemove={onRemove}
             onAdd={() => setAdding(m.key)}
           />
         </div>
@@ -717,7 +673,7 @@ export default function MonthlyGoals() {
       {addMonth && (
         <AddGoalsModal
           month={addMonth}
-          months={months}
+          unassigned={unassigned}
           onClose={() => setAdding(null)}
           onAdd={(keys) => {
             pick(keys, addMonth.key);
@@ -725,7 +681,7 @@ export default function MonthlyGoals() {
             setOpenKey(addMonth.key);
             toast({
               title: `Added to ${long(addMonth.key)}`,
-              message: `${keys.length} goal${keys.length === 1 ? "" : "s"} · stays until you change it`,
+              message: `${keys.length} goal${keys.length === 1 ? "" : "s"} · stays until you remove it`,
               icon: Pin,
               accent: "#ffbe0b",
             });
@@ -735,14 +691,14 @@ export default function MonthlyGoals() {
 
       <ConfirmModal
         open={confirmClear}
-        title="Clear all your picks?"
-        confirmLabel="Clear picks"
-        message={`The ${pickedCount} goal${pickedCount === 1 ? "" : "s"} you placed go back to the automatic plan.`}
+        title="Empty every month?"
+        confirmLabel="Empty months"
+        message={`All ${totals.planned} goal${totals.planned === 1 ? "" : "s"} in your months become unassigned again.`}
         onCancel={() => setConfirmClear(false)}
         onConfirm={() => {
           setConfirmClear(false);
           clearPicks();
-          toast({ message: "All goals are back on the automatic plan", icon: RotateCcw, accent: "#9b5cff" });
+          toast({ message: "Every month is empty again", icon: RotateCcw, accent: "#9b5cff" });
         }}
       />
     </section>

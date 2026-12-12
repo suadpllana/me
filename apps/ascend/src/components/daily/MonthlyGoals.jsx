@@ -435,7 +435,7 @@ function MonthCard({ month, open, onToggle, editing, onRemove, onAdd }) {
               ? "Nothing planned yet"
               : left === 0
                 ? `All ${month.total} goals done!`
-                : `${left} of ${month.total} goals left · ~${fmt(perWeek(left, month.days))} a week · ${month.days} day${month.days === 1 ? "" : "s"}${month.current ? " left" : ""}`}
+                : `${left} of ${month.total} goals left${month.days >= 7 ? ` · ~${fmt(perWeek(left, month.days))} a week` : ""} · ${month.days} day${month.days === 1 ? "" : "s"}${month.current ? " left" : ""}`}
           </span>
           <ProgressBar value={pct} height={6} className="mt-2.5" label={`${title}: ${month.done} of ${month.total} done`} />
         </span>

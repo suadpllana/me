@@ -37,12 +37,14 @@ export function monthLabel(key, opts = { month: "long", year: "numeric" }) {
   return new Date(y, m - 1, 1).toLocaleDateString("en-GB", opts);
 }
 
-// The months from today's month up to the one before the deadline, each with
-// the number of days of it that are left (its weight).
+// The months from today's month up to the deadline's month, each with the
+// number of days of it that are left. The deadline day itself counts, so the
+// last month is just 1 July 2027 (for things planned on that day).
 export function planMonths(today = dayKey()) {
   const [ty, tm, td] = today.split("-").map(Number);
   const start = new Date(ty, tm - 1, td);
-  const end = new Date(DEADLINE_DATE); // exclusive
+  const deadline = new Date(DEADLINE_DATE);
+  const end = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate() + 1); // exclusive
   const months = [];
   let cursor = new Date(ty, tm - 1, 1);
   while (cursor < end || months.length === 0) {

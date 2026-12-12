@@ -158,69 +158,193 @@ function SlotRow({ row, editing, months, onPick }) {
   );
 }
 
-// Pick goals from other months (or the automatic plan) to do in `month`.
+// One goal you can pull into the month. A goal already in that month is shown
+// ticked and can't be picked again.
+function GoalOption({ name, unit, here, on, onToggle }) {
+  const inHere = unit.month === here;
+  return (
+    <li className="min-w-0">
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={inHere || on}
+        aria-disabled={inHere}
+        onClick={inHere ? undefined : onToggle}
+        title={inHere ? `Already in ${long(here)}` : `Now in ${long(unit.month)}`}
+        className={`w-full h-full flex items-start gap-2.5 rounded-xl border-2 px-2.5 py-2 text-left transition-colors ${
+          inHere
+            ? "border-transparent opacity-55 cursor-default"
+            : on
+              ? "border-edge bg-(--accent)/15"
+              : "border-transparent hover:border-edge hover:bg-panel-hi"
+        }`}
+      >
+        <span className="shrink-0 pt-px">
+          <CheckMark state={inHere || on ? "on" : "off"} size={20} />
+        </span>
+        <span className="min-w-0 flex-1 text-sm font-semibold text-ink leading-snug break-words">{name}</span>
+        <span className="shrink-0 mt-px h-5 px-1.5 rounded-md bg-ink/[0.08] text-[11px] font-bold leading-5 text-ink-3">
+          {inHere ? "here" : short(unit.month)}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+// A checklist (books, movies, anime…) with every open item listed together,
+// in the same order as on its path page, plus its empty spots if it has any.
+function ListOption({ block, here, chosen, toggle, setMany, spots, setSpots }) {
+  const { task, items, slots } = block;
+  const free = items.filter((u) => u.month !== here);
+  const hereCount = items.length - free.length;
+  const allOn = free.length > 0 && free.every((u) => chosen[u.key]);
+  const freeSlots = slots.filter((u) => u.month !== here).length;
+  const hereSlots = slots.length - freeSlots;
+  const n = spots[task.id] ?? 0;
+
+  return (
+    <div className="rounded-2xl border-2 border-edge bg-abyss p-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 pb-1.5">
+        <span className="font-display text-[15px] font-bold text-ink">{task.name}</span>
+        <span className="text-xs text-ink-3">
+          {items.length + slots.length} open
+          {hereCount + hereSlots > 0 && ` · ${hereCount + hereSlots} already here`}
+        </span>
+        {free.length > 1 && (
+          <button
+            type="button"
+            onClick={() => setMany(free, !allOn)}
+            className="ml-auto h-7 px-2.5 rounded-lg bg-panel text-ink font-display text-xs font-bold toon-btn"
+          >
+            {allOn ? "Clear" : `Select all ${free.length}`}
+          </button>
+        )}
+      </div>
+      {items.length > 0 && (
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+          {items.map((u) => (
+            <GoalOption key={u.key} name={u.item.name} unit={u} here={here} on={!!chosen[u.key]} onToggle={() => toggle(u.key)} />
+          ))}
+        </ul>
+      )}
+      {freeSlots > 0 && (
+        <div className="mt-1 flex items-center gap-3 rounded-xl border-2 border-dashed border-ink-3/50 px-2.5 py-2">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink leading-snug">Spots still to fill</span>
+            <span className="block text-xs text-ink-3">
+              {freeSlots} not listed yet{hereSlots > 0 && ` · ${hereSlots} already here`}
+            </span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label={`One fewer ${task.name} spot`}
+              disabled={n === 0}
+              onClick={() => setSpots(task.id, n - 1)}
+              className="grid place-items-center w-8 h-8 rounded-lg bg-panel toon-btn disabled:opacity-40"
+            >
+              <Minus className="w-4 h-4" strokeWidth={3} />
+            </button>
+            <span className="w-6 text-center font-mono font-bold text-ink tabular" aria-live="polite">
+              {n}
+            </span>
+            <button
+              type="button"
+              aria-label={`One more ${task.name} spot`}
+              disabled={n >= freeSlots}
+              onClick={() => setSpots(task.id, n + 1)}
+              className="grid place-items-center w-8 h-8 rounded-lg bg-panel toon-btn disabled:opacity-40"
+            >
+              <Plus className="w-4 h-4" strokeWidth={3} />
+            </button>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Pick goals to do in `month`, laid out like the path pages: each path, its
+// quests and checklists in order, and every open item of a checklist listed
+// together (all the movies, all the anime…).
 function AddGoalsModal({ month, months, onAdd, onClose }) {
   const [query, setQuery] = useState("");
-  const [chosen, setChosen] = useState({}); // candidate key → count (slots) or 1
-  const title = long(month.key);
+  const [chosen, setChosen] = useState({}); // unit key → true
+  const [spots, setSpotCounts] = useState({}); // task id → empty spots to add
+  const here = month.key;
 
-  // Every open goal that sits in another month; empty checklist spots of one
-  // checklist collapse into a single entry with a count.
-  const candidates = useMemo(() => {
-    const out = [];
-    const slots = new Map();
-    for (const m of months) {
-      if (m.key === month.key) continue;
-      for (const u of m.units) {
-        if (u.done) continue;
-        if (u.kind === "slot") {
-          let entry = slots.get(u.task.id);
-          if (!entry) {
-            entry = { key: `slots:${u.task.id}`, slot: true, task: u.task, path: u.path, keys: [], months: new Set() };
-            slots.set(u.task.id, entry);
-            out.push(entry);
-          }
-          entry.keys.push(u.key);
-          entry.months.add(m.key);
-        } else {
-          out.push({ key: u.key, unit: u, task: u.task, path: u.path, keys: [u.key], months: new Set([m.key]) });
-        }
+  // path → blocks: a single quest, or a checklist with its items and spots.
+  const tree = useMemo(() => {
+    const open = months.flatMap((m) => m.units.filter((u) => !u.done)).sort((a, b) => a.order - b.order);
+    const paths = [];
+    const byPath = new Map();
+    for (const u of open) {
+      let p = byPath.get(u.path.id);
+      if (!p) {
+        p = { path: u.path, blocks: [], lists: new Map() };
+        byPath.set(u.path.id, p);
+        paths.push(p);
       }
+      if (u.kind === "task") {
+        p.blocks.push({ kind: "task", key: u.key, task: u.task, unit: u });
+        continue;
+      }
+      let b = p.lists.get(u.task.id);
+      if (!b) {
+        b = { kind: "list", key: `list:${u.task.id}`, task: u.task, items: [], slots: [] };
+        p.lists.set(u.task.id, b);
+        p.blocks.push(b);
+      }
+      (u.kind === "item" ? b.items : b.slots).push(u);
     }
-    return out;
-  }, [months, month.key]);
+    return paths;
+  }, [months]);
 
-  const nameOf = (c) => (c.slot ? `${c.task.name} (spots to fill)` : c.unit.kind === "item" ? c.unit.item.name : c.task.name);
   const q = query.trim().toLowerCase();
-  const shown = q
-    ? candidates.filter((c) => nameOf(c).toLowerCase().includes(q) || c.task.name.toLowerCase().includes(q))
-    : candidates;
+  const has = (s) => s.toLowerCase().includes(q);
+  const shown = !q
+    ? tree
+    : tree
+        .map((p) => {
+          if (has(p.path.category.name)) return p;
+          const blocks = p.blocks.flatMap((b) => {
+            if (has(b.task.name)) return [b];
+            if (b.kind === "task") return [];
+            const items = b.items.filter((u) => has(u.item.name));
+            return items.length ? [{ ...b, items, slots: [] }] : [];
+          });
+          return { ...p, blocks };
+        })
+        .filter((p) => p.blocks.length);
 
-  const groups = [];
-  const byPath = new Map();
-  for (const c of shown) {
-    if (!byPath.has(c.path.id)) {
-      const g = { path: c.path, list: [] };
-      byPath.set(c.path.id, g);
-      groups.push(g);
-    }
-    byPath.get(c.path.id).list.push(c);
-  }
-
-  const count = Object.values(chosen).reduce((n, k) => n + k, 0);
-  const setCount = (c, n) =>
+  const toggle = (key) =>
     setChosen((prev) => {
       const next = { ...prev };
-      if (n > 0) next[c.key] = Math.min(n, c.keys.length);
-      else delete next[c.key];
+      if (next[key]) delete next[key];
+      else next[key] = true;
       return next;
     });
+  const setMany = (units, on) =>
+    setChosen((prev) => {
+      const next = { ...prev };
+      for (const u of units) {
+        if (on) next[u.key] = true;
+        else delete next[u.key];
+      }
+      return next;
+    });
+  const setSpots = (taskId, n) => setSpotCounts((prev) => ({ ...prev, [taskId]: Math.max(0, n) }));
+
+  const count = Object.keys(chosen).length + Object.values(spots).reduce((n, k) => n + k, 0);
+  const openCount = tree.reduce((n, p) => n + p.blocks.reduce((k, b) => k + (b.kind === "task" ? 1 : b.items.length + b.slots.length), 0), 0);
 
   const submit = () => {
-    const keys = [];
-    for (const c of candidates) {
-      const n = chosen[c.key];
-      if (n) keys.push(...c.keys.slice(0, n));
+    const keys = Object.keys(chosen);
+    for (const p of tree) {
+      for (const b of p.blocks) {
+        const n = b.kind === "list" ? spots[b.task.id] : 0;
+        if (n) keys.push(...b.slots.filter((u) => u.month !== here).slice(0, n).map((u) => u.key));
+      }
     }
     if (keys.length) onAdd(keys);
   };
@@ -231,8 +355,8 @@ function AddGoalsModal({ month, months, onAdd, onClose }) {
       onClose={onClose}
       accent="#ffbe0b"
       icon={Plus}
-      size="lg"
-      title={`Add goals to ${title}`}
+      size="xl"
+      title={`Add goals to ${long(here)}`}
       description="Pick what you want to get done this month. It moves here and stays until you change it."
       footer={
         <>
@@ -261,89 +385,57 @@ function AddGoalsModal({ month, months, onAdd, onClose }) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search books, movies, quests…"
+          placeholder="Search books, movies, anime, quests…"
           aria-label="Search goals"
           className="w-full h-11 rounded-xl border-2 border-edge bg-void/70 pl-10 pr-3 text-sm text-ink placeholder:text-ink-3/80 focus:outline-none focus:border-[#ffbe0b]/70"
         />
       </div>
 
-      <div className="mt-3 flex flex-col gap-3 max-h-[min(52vh,520px)] overflow-y-auto overscroll-contain pr-1 -mr-1">
-        {groups.length === 0 && (
+      <div className="mt-3 flex flex-col gap-4 max-h-[min(58vh,620px)] overflow-y-auto overscroll-contain pr-1 -mr-1">
+        {shown.length === 0 && (
           <p className="rounded-xl border-2 border-dashed border-ink-3/50 p-4 text-sm text-ink-3 text-center">
-            {candidates.length === 0 ? "Every open goal is already in this month." : `Nothing matches “${query}”.`}
+            {openCount === 0 ? "Every goal is done!" : `Nothing matches “${query}”.`}
           </p>
         )}
-        {groups.map(({ path, list }) => (
-          <section key={path.id} style={{ "--accent": path.accent }} aria-label={path.category.name}>
-            <p className="flex items-center gap-2 px-1 pb-1.5 font-display text-sm font-bold text-ink">
-              <span className="grid place-items-center w-6 h-6 rounded-lg bg-(--accent) toon-chip text-onfill">
-                <PathIcon id={path.id} className="w-3.5 h-3.5" />
-              </span>
-              {path.category.name}
-            </p>
-            <ul className="flex flex-col gap-1">
-              {list.map((c) => {
-                const n = chosen[c.key] ?? 0;
-                const where = [...c.months].map(short).join(", ");
-                const sub = c.slot ? `${c.keys.length} open · now ${where}` : `${c.unit.kind === "item" ? `${c.task.name} · ` : ""}now ${where}`;
-                if (c.slot) {
-                  return (
-                    <li key={c.key} className="flex items-center gap-3 rounded-xl border-2 border-dashed border-ink-3/50 px-3 py-2">
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-ink leading-snug">{nameOf(c)}</span>
-                        <span className="block text-xs text-ink-3 truncate">{sub}</span>
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          aria-label={`One fewer ${c.task.name}`}
-                          disabled={n === 0}
-                          onClick={() => setCount(c, n - 1)}
-                          className="grid place-items-center w-8 h-8 rounded-lg bg-panel toon-btn disabled:opacity-40"
-                        >
-                          <Minus className="w-4 h-4" strokeWidth={3} />
-                        </button>
-                        <span className="w-6 text-center font-mono font-bold text-ink tabular" aria-live="polite">
-                          {n}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`One more ${c.task.name}`}
-                          disabled={n >= c.keys.length}
-                          onClick={() => setCount(c, n + 1)}
-                          className="grid place-items-center w-8 h-8 rounded-lg bg-panel toon-btn disabled:opacity-40"
-                        >
-                          <Plus className="w-4 h-4" strokeWidth={3} />
-                        </button>
-                      </span>
-                    </li>
-                  );
-                }
-                return (
-                  <li key={c.key}>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={n > 0}
-                      onClick={() => setCount(c, n > 0 ? 0 : 1)}
-                      className={`w-full flex items-start gap-3 rounded-xl border-2 px-3 py-2 text-left transition-colors ${
-                        n > 0 ? "border-edge bg-(--accent)/15" : "border-transparent hover:border-edge hover:bg-panel-hi"
-                      }`}
-                    >
-                      <span className="pt-px">
-                        <CheckMark state={n > 0 ? "on" : "off"} size={20} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-ink leading-snug break-words">{nameOf(c)}</span>
-                        <span className="block text-xs text-ink-3 truncate">{sub}</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        {shown.map(({ path, blocks }) => {
+          // Runs of single quests sit in one plain list; each checklist gets its own card.
+          const parts = [];
+          for (const b of blocks) {
+            const last = parts[parts.length - 1];
+            if (b.kind === "task" && last?.kind === "tasks") last.list.push(b);
+            else parts.push(b.kind === "task" ? { kind: "tasks", key: `tasks:${b.key}`, list: [b] } : b);
+          }
+          return (
+            <section key={path.id} style={{ "--accent": path.accent }} aria-label={path.category.name} className="flex flex-col gap-2">
+              <p className="sticky top-0 z-[1] -mx-0.5 flex items-center gap-2 px-1.5 py-1.5 rounded-lg bg-panel font-display text-[15px] font-bold text-ink">
+                <span className="grid place-items-center w-7 h-7 rounded-lg bg-(--accent) toon-chip text-onfill">
+                  <PathIcon id={path.id} className="w-4 h-4" />
+                </span>
+                {path.category.name}
+              </p>
+              {parts.map((part) =>
+                part.kind === "tasks" ? (
+                  <ul key={part.key} className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                    {part.list.map((b) => (
+                      <GoalOption key={b.key} name={b.task.name} unit={b.unit} here={here} on={!!chosen[b.key]} onToggle={() => toggle(b.key)} />
+                    ))}
+                  </ul>
+                ) : (
+                  <ListOption
+                    key={part.key}
+                    block={part}
+                    here={here}
+                    chosen={chosen}
+                    toggle={toggle}
+                    setMany={setMany}
+                    spots={spots}
+                    setSpots={setSpots}
+                  />
+                )
+              )}
+            </section>
+          );
+        })}
       </div>
     </Modal>
   );

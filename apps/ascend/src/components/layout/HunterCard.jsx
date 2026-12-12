@@ -1,33 +1,34 @@
 import { Link } from "react-router-dom";
 import { Flame } from "lucide-react";
 import { useGame } from "../../hooks/game-context";
-import RankEmblem from "../ui/RankEmblem";
-import { ProgressBar } from "../ui/Progress";
+import { ProgressBar, ProgressRing } from "../ui/Progress";
 
-// Compact player card: rank crest, level, XP to next level, streak + today.
+// Compact progress card: overall progress, streak + today's daily tasks.
 export default function HunterCard() {
-  const { rank, xp, streak, daily } = useGame();
+  const { journey, streak, daily } = useGame();
   return (
     <Link
       to="/"
       className="block rounded-2xl border-2 border-edge bg-panel p-3.5 toon-card"
-      style={{ "--accent": rank.color }}
-      aria-label={`Level ${xp.level}, ${rank.id}-Rank ${rank.title}`}
+      style={{ "--accent": "#5b6cff" }}
+      aria-label={`Journey ${journey.pct}% complete`}
     >
       <div className="flex items-center gap-3">
-        <RankEmblem rank={rank} size={46} />
+        <ProgressRing value={journey.pct / 100} size={46} stroke={6} color="#5b6cff" label={`Journey ${journey.pct}% complete`}>
+          <Flame className={`w-4 h-4 ${streak.current > 0 ? "text-orange-400" : "text-ink-3"}`} aria-hidden="true" />
+        </ProgressRing>
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">Lv</span>
-            <span className="font-display text-2xl font-bold text-ink tabular leading-none">{xp.level}</span>
+          <div className="flex items-baseline gap-1">
+            <span className="font-display text-2xl font-bold text-ink tabular leading-none">{journey.pct}</span>
+            <span className="font-display text-sm font-bold text-ink-3">%</span>
           </div>
-          <p className="text-[13px] font-medium text-(--accent-ink) truncate mt-0.5">{rank.title}</p>
+          <p className="text-[13px] font-medium text-(--accent-ink) truncate mt-0.5">Journey</p>
         </div>
       </div>
-      <ProgressBar value={xp.pct} height={5} className="mt-3" label="XP to next level" />
+      <ProgressBar value={journey.pct / 100} height={5} className="mt-3" label="Overall progress" />
       <div className="mt-2 flex items-center justify-between text-[11px] font-mono text-ink-3 tabular">
         <span>
-          {xp.into}/{xp.need} XP
+          {journey.done}/{journey.total} steps
         </span>
         <span className="flex items-center gap-2.5">
           <span className="flex items-center gap-1" title="Day streak">
@@ -38,7 +39,7 @@ export default function HunterCard() {
             {streak.current}
           </span>
           {daily.total > 0 && (
-            <span title="Daily habits cleared today">
+            <span title="Daily tasks done today">
               {daily.done}/{daily.total}
             </span>
           )}

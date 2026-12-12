@@ -1,25 +1,22 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useGame } from "../../hooks/game-context";
-import { useLocalStorage } from "../../hooks/useLocalStorage";
-import { rankForLevel } from "../../data/game";
 import { FxContext } from "./fx-context";
-import LevelUpOverlay from "./LevelUpOverlay";
 import SystemBanner from "./SystemBanner";
 
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Owns every "moment" in the app:
-//   • burst(): particle burst + floating "+XP" on the element that was clicked
+//   • burst(): particle burst on the element that was clicked
 //     (plain DOM nodes, no React re-render)
-//   • the LEVEL UP overlay and the DAILY QUEST COMPLETE banner, detected by
-//     comparing the derived game state with the previous render — so they
-//     fire however the change happened (click, undo, another device syncing).
+//   • the DAILY QUEST COMPLETE banner, detected by comparing the derived
+//     game state with the previous render — so it fires however the change
+//     happened (click, undo, another device syncing).
 export default function FxProvider({ children }) {
   const game = useGame();
   const layerRef = useRef(null);
 
-  const burst = useCallback((anchor, { color = "#5b6cff", text, big = false } = {}) => {
+  const burst = useCallback((anchor, { color = "#5b6cff", big = false } = {}) => {
     const layer = layerRef.current;
     if (!layer || !anchor) return;
     const r = anchor.getBoundingClientRect();
@@ -50,7 +47,6 @@ export default function FxProvider({ children }) {
         });
       }
     }
-    if (text) make("fx-xp", x, y - 18, { "--c": color }).textContent = text;
 
     for (const el of nodes) {
       el.addEventListener("animationend", () => el.remove(), { once: true });
@@ -59,33 +55,6 @@ export default function FxProvider({ children }) {
     // Safety net in case an animationend never fires (e.g. tab hidden).
     setTimeout(() => nodes.forEach((el) => el.remove()), 1800);
   }, []);
-
-  // ── Level up detection ──
-  // The highest level ever celebrated is remembered on this device, so
-  // un-checking and re-checking a task never replays the same level-up.
-  const level = game.xp.level;
-  const [initialLevel] = useState(level);
-  const [maxLevel, setMaxLevel] = useLocalStorage("ascend-max-level", null);
-  const [prevLevel, setPrevLevel] = useState(level);
-  const [levelUp, setLevelUp] = useState(null);
-  if (level !== prevLevel) {
-    setPrevLevel(level);
-    const best = maxLevel ?? initialLevel;
-    if (level > best) {
-      setMaxLevel(level);
-      // One action is worth at most one level (the biggest award is 65 XP),
-      // so a bigger jump means synced / loaded data — record it silently
-      // rather than celebrate "Lv 1 → 25" on a freshly connected device.
-      if (level - prevLevel <= 2) {
-        setLevelUp({
-          from: best,
-          to: level,
-          rank: rankForLevel(level),
-          rankUp: rankForLevel(level).id !== rankForLevel(best).id,
-        });
-      }
-    }
-  }
 
   // ── Daily Quest completion detection ──
   const allDailiesDone = game.daily.total > 0 && game.daily.done >= game.daily.total;
@@ -111,7 +80,6 @@ export default function FxProvider({ children }) {
       {banner && (
         <SystemBanner key={banner.id} banner={banner} burst={burst} onClose={() => setBanner(null)} />
       )}
-      {levelUp && <LevelUpOverlay {...levelUp} burst={burst} onClose={() => setLevelUp(null)} />}
     </FxContext.Provider>
   );
 }

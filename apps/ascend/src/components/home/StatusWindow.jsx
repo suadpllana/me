@@ -1,63 +1,25 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Flame, Info, Trophy } from "lucide-react";
+import { Flame, Trophy } from "lucide-react";
 import { useGame } from "../../hooks/game-context";
-import { XP_RULES } from "../../data/game";
 import Panel from "../ui/Panel";
-import RankEmblem from "../ui/RankEmblem";
 import PathIcon from "../ui/PathIcon";
-import Modal from "../ui/Modal";
 import Glow from "../ui/Glow";
 import { ProgressBar, ProgressRing } from "../ui/Progress";
 import { DeadlineCountdown } from "../Countdown";
 
 const fmt = new Intl.NumberFormat("en-US");
 
-function HowXpWorks({ onClose }) {
-  const { nextRank } = useGame();
-  return (
-    <Modal open onClose={onClose} icon={Info} title="How leveling works" accent="#5b6cff">
-      <ul className="flex flex-col gap-2.5 text-sm">
-        {[
-          ["Daily habit cleared", XP_RULES.daily, "each day"],
-          ["Checklist item ticked", XP_RULES.item, "one-time lists"],
-          ["Quest fully cleared", XP_RULES.quest, "bonus"],
-        ].map(([label, xp, note]) => (
-          <li key={label} className="flex items-center justify-between gap-3 rounded-xl border-2 border-edge bg-abyss/50 px-3.5 py-2.5">
-            <span className="text-ink">
-              {label} <span className="text-ink-3">· {note}</span>
-            </span>
-            <span className="font-display font-bold text-(--accent-ink) tabular">+{xp} XP</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-sm text-ink-2 leading-relaxed">
-        Each path trains an attribute (Faith, Wealth, Intellect, Strength, Luck) that grows with the XP
-        you earn there. Hunter rank rises with your level — E, D, C, B, A, then S.
-        {nextRank && (
-          <>
-            {" "}
-            Next: <span className="text-ink font-semibold">{nextRank.id}-Rank at Lv {nextRank.minLevel}</span>.
-          </>
-        )}
-      </p>
-      <p className="mt-3 text-xs text-ink-3 leading-relaxed">
-        Everything is calculated from your progress and history, so it stays identical on every synced device.
-      </p>
-    </Modal>
-  );
-}
-
-// The home hero, styled after the Solo Leveling status window: rank crest,
-// level + XP, journey completion, attributes per path, streak and deadline.
+// The home hero, styled after the Solo Leveling status window: overall
+// progress, progress per path, streak and the deadline.
 export default function StatusWindow() {
-  const { rank, xp, journey, paths, streak, clears } = useGame();
-  const [showHelp, setShowHelp] = useState(false);
+  const { journey, paths, streak, clears, daily } = useGame();
+  const quests = paths.reduce((n, p) => n + p.quests, 0);
+  const cleared = paths.reduce((n, p) => n + p.cleared, 0);
 
   return (
     <Panel accent="#5b6cff" brackets className="p-5 sm:p-6" aria-labelledby="status-title">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-        <Glow color={rank.color} opacity={0.14} className="-top-28 -left-20 w-80 h-80" />
+        <Glow color="#9b5cff" opacity={0.14} className="-top-28 -left-20 w-80 h-80" />
         <Glow color="#5b6cff" opacity={0.12} className="-bottom-32 right-10 w-96 h-72" />
       </div>
 
@@ -66,45 +28,11 @@ export default function StatusWindow() {
           <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-(--accent)" />
           Status
         </h1>
-        <button
-          type="button"
-          onClick={() => setShowHelp(true)}
-          className="flex items-center gap-1.5 h-8 px-2.5 -mr-1.5 rounded-lg text-xs font-medium text-ink-3 hover:text-ink hover:bg-ink/[0.05] transition-colors"
-        >
-          <Info className="w-3.5 h-3.5" aria-hidden="true" />
-          How XP works
-        </button>
       </div>
 
       <div className="relative mt-4 grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-        {/* Level block */}
+        {/* Overall progress */}
         <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-          <RankEmblem rank={rank} size={88} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-ink-3">Level</span>
-              <span className="font-display text-5xl sm:text-6xl font-bold text-ink tabular leading-none text-glow">
-                {xp.level}
-              </span>
-            </div>
-            <p className="mt-1.5 text-sm text-ink-2">
-              <span className="font-semibold" style={{ color: rank.color }}>
-                {rank.id}-Rank
-              </span>{" "}
-              · {rank.title}
-            </p>
-            <ProgressBar value={xp.pct} height={7} className="mt-3 max-w-md" label="XP to next level" />
-            <p className="mt-1.5 flex flex-wrap gap-x-3 font-mono text-xs text-ink-3 tabular">
-              <span>
-                <span className="text-ink-2">{fmt.format(xp.into)}</span> / {fmt.format(xp.need)} XP
-              </span>
-              <span>{fmt.format(xp.total)} total</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Journey ring + countdown */}
-        <div className="flex items-center gap-5 md:pl-6 md:border-l md:border-edge/80">
           <ProgressRing value={journey.pct / 100} size={104} stroke={8} color="#5b6cff" label={`Journey ${journey.pct}% complete`}>
             <div className="text-center leading-none">
               <div className="font-display text-2xl font-bold text-ink tabular">{journey.pct}%</div>
@@ -113,23 +41,45 @@ export default function StatusWindow() {
               </div>
             </div>
           </ProgressRing>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight">
+              {fmt.format(journey.done)} <span className="text-ink-3 text-lg sm:text-xl">/ {fmt.format(journey.total)} steps</span>
+            </p>
+            <p className="mt-1 text-sm text-ink-2">
+              <span className="font-semibold text-ink tabular">{cleared}</span> of {quests} quests cleared
+              {daily.total > 0 && (
+                <>
+                  {" "}
+                  · <span className="font-semibold text-ink tabular">{daily.done}</span>/{daily.total} dailies today
+                </>
+              )}
+            </p>
+            <ProgressBar value={journey.pct / 100} height={7} className="mt-3 max-w-md" label="Overall progress" />
+          </div>
+        </div>
+
+        {/* Countdown */}
+        <div className="flex items-center gap-5 md:pl-6 md:border-l md:border-edge/80">
           <DeadlineCountdown />
         </div>
       </div>
 
-      {/* Attributes */}
-      <ul className="relative mt-6 grid grid-cols-5 gap-2" aria-label="Attributes">
+      {/* Progress per path */}
+      <ul className="relative mt-6 grid grid-cols-5 gap-2" aria-label="Progress per path">
         {paths.map((p) => (
           <li key={p.id} style={{ "--accent": p.accent }}>
             <Link
               to={`/${p.id}`}
-              title={`${p.attribute.name} — earned from ${p.category.name} quests`}
+              title={`${p.category.name}: ${p.journey.done}/${p.journey.total} steps`}
               className="flex flex-col items-center gap-1 rounded-xl border-2 border-edge/80 bg-abyss/50 px-1 py-2.5 hover:border-(--accent)/50 hover:bg-(--accent)/[0.06] transition-colors"
             >
               <PathIcon id={p.id} className="w-4 h-4 text-(--accent-ink)" />
-              <span className="font-display text-lg sm:text-xl font-bold text-ink tabular leading-none">{p.stat}</span>
-              <span className="font-display text-[10px] sm:text-[11px] font-semibold tracking-[0.14em] text-ink-3">
-                {p.attribute.short}
+              <span className="font-display text-lg sm:text-xl font-bold text-ink tabular leading-none">
+                {Math.floor(p.journey.pct)}
+                <span className="text-xs text-ink-3">%</span>
+              </span>
+              <span className="w-full truncate text-center font-display text-[10px] sm:text-[11px] font-semibold tracking-[0.08em] text-ink-3">
+                {p.category.name}
               </span>
             </Link>
           </li>
@@ -164,8 +114,6 @@ export default function StatusWindow() {
           <span className="text-ink-2 tabular">{fmt.format(clears.total)}</span> clears logged
         </span>
       </div>
-
-      {showHelp && <HowXpWorks onClose={() => setShowHelp(false)} />}
     </Panel>
   );
 }

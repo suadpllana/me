@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { ChevronDown, ScrollText, ShieldCheck, Timer } from "lucide-react";
 import { useGame } from "../../hooks/game-context";
 import { usePinned, useProgress } from "../../hooks/useLocalStorage";
-import { XP_RULES } from "../../data/game";
 import Panel, { PanelTitle } from "../ui/Panel";
 import PathIcon from "../ui/PathIcon";
 import { ProgressRing } from "../ui/Progress";
@@ -65,8 +64,7 @@ export default function DailyQuest() {
                 <>
                   <p className="font-display text-lg font-bold text-emerald-400 leading-tight">Quest complete</p>
                   <p className="text-sm text-ink-2 mt-0.5">
-                    Every habit cleared · <span className="text-ink font-semibold">+{daily.done * XP_RULES.daily} XP</span> today.
-                    Penalty zone avoided.
+                    Every habit cleared today. Penalty zone avoided.
                   </p>
                 </>
               ) : (
@@ -75,7 +73,7 @@ export default function DailyQuest() {
                     {daily.total - daily.done} habit{daily.total - daily.done === 1 ? "" : "s"} left today
                   </p>
                   <p className="text-sm text-ink-3 mt-0.5">
-                    Clear them all before 12 AM Kosovo time · <span className="text-ink-2">+{XP_RULES.daily} XP</span> each.
+                    Clear them all before 12 AM Kosovo time.
                   </p>
                 </>
               )}

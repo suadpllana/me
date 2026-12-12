@@ -179,7 +179,8 @@ export const planIsFresh = (plan, months) =>
 // plan was made take the month of a slot of the same checklist that has since
 // been used up, else the month that is lightest for its length. Units that
 // were already done before the plan was made are left out.
-// Each unit comes back with `month`, `picked` and, when carried, `carriedFrom`.
+// Each unit comes back with `month`, `picked`, `order` (its place in path /
+// task / item order) and, when carried, `carriedFrom`.
 export function buildPlan(units, plan, months, picks = {}) {
   const byKey = Object.fromEntries(months.map((m) => [m.key, { ...m, units: [] }]));
   const liveKeys = new Set(units.map((u) => u.key));
@@ -250,7 +251,9 @@ export function buildPlan(units, plan, months, picks = {}) {
   return months.map((m) => {
     const entry = byKey[m.key];
     entry.units.sort((a, b) => order.get(a.key) - order.get(b.key));
-    for (const [i, u] of entry.units.entries()) entry.units[i] = { ...u, month: m.key, picked: !!u.picked };
+    for (const [i, u] of entry.units.entries()) {
+      entry.units[i] = { ...u, month: m.key, picked: !!u.picked, order: order.get(u.key) };
+    }
     const done = entry.units.filter((u) => u.done).length;
     return { ...entry, done, total: entry.units.length, open: entry.units.length - done };
   });

@@ -66,7 +66,8 @@ export default function Modal({
 
   if (!open) return null;
 
-  const maxW = size === "sm" ? "sm:max-w-sm" : size === "lg" ? "sm:max-w-lg" : "sm:max-w-md";
+  const maxW =
+    size === "sm" ? "sm:max-w-sm" : size === "lg" ? "sm:max-w-lg" : size === "xl" ? "sm:max-w-2xl" : "sm:max-w-md";
   const iconTone =
     tone === "danger"
       ? "bg-red-500/15 text-red-400 toon-chip"

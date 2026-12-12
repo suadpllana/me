@@ -10,7 +10,7 @@ import {
 } from "../hooks/useLocalStorage";
 import { useToday } from "../hooks/useClock";
 
-// Computes the derived game state (paths, XP, level, streaks…) once per state
+// Computes the derived game state (paths, progress, streaks…) once per state
 // change and shares it, so every view shows identical numbers.
 export default function GameProvider({ children }) {
   const [progress] = useProgress();

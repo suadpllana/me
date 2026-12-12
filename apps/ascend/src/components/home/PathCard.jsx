@@ -5,7 +5,7 @@ import { ProgressBar } from "../ui/Progress";
 
 // Overview card for one path on the home grid.
 export default function PathCard({ path }) {
-  const { category, journey, cleared, quests, nextUp, attribute, stat } = path;
+  const { category, journey, cleared, quests, nextUp } = path;
   return (
     <Link
       to={`/${path.id}`}
@@ -22,12 +22,6 @@ export default function PathCard({ path }) {
         </span>
         <span className="shrink-0 text-right">
           <span className="block font-display text-lg font-bold text-(--accent-ink) tabular leading-tight">{journey.pct}%</span>
-          <span
-            className="block mt-0.5 font-display text-[11px] font-semibold tracking-[0.12em] text-ink-3"
-            title={`${attribute.name} ${stat}`}
-          >
-            {attribute.short} <span className="text-ink-2 tabular">{stat}</span>
-          </span>
         </span>
       </div>
 

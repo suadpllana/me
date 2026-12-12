@@ -3,7 +3,6 @@ import { ChevronDown, Plus, Repeat, ShieldCheck, Timer } from "lucide-react";
 import { useGame } from "../../hooks/game-context";
 import { useCustomTasks, useLocalStorage, usePinned, useProgress } from "../../hooks/useLocalStorage";
 import { useToast } from "../feedback/toast-context";
-import { XP_RULES } from "../../data/game";
 import Panel, { PanelTitle } from "../ui/Panel";
 import PathIcon from "../ui/PathIcon";
 import { ProgressRing } from "../ui/Progress";
@@ -112,7 +111,7 @@ export default function DailyTasks() {
       {daily.total === 0 ? (
         <div className="mt-4 flex flex-col items-start gap-3">
           <p className="text-sm text-ink-3 leading-relaxed">
-            No daily tasks yet. Add one: it resets at 12 AM Kosovo time and earns +{XP_RULES.daily} XP each day you clear it.
+            No daily tasks yet. Add one: it resets at 12 AM Kosovo time every day.
           </p>
           {newButton}
         </div>
@@ -137,8 +136,8 @@ export default function DailyTasks() {
               </p>
               <p className="text-sm text-ink-3 mt-0.5">
                 {allDone
-                  ? `+${daily.done * XP_RULES.daily} XP banked. See you tomorrow.`
-                  : `From ${withDaily.length} paths · +${XP_RULES.daily} XP each.`}
+                  ? "Every daily task cleared. See you tomorrow."
+                  : `From ${withDaily.length} path${withDaily.length === 1 ? "" : "s"} · resets at 12 AM Kosovo time.`}
               </p>
             </div>
             <span className="ml-auto shrink-0 flex items-center gap-2">

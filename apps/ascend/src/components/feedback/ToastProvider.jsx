@@ -84,9 +84,6 @@ function ToastCard({ toast, onDismiss }) {
         )}
         <p className="text-sm font-medium text-ink leading-snug line-clamp-2">{toast.message}</p>
       </div>
-      {toast.xp > 0 && (
-        <span className="shrink-0 font-display text-sm font-bold text-(--accent-ink) tabular">+{toast.xp} XP</span>
-      )}
       {toast.action ? (
         <button
           type="button"

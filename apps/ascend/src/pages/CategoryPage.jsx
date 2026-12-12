@@ -195,10 +195,7 @@ function CategoryPage({ id }) {
             <PathIcon id={id} className="w-7 h-7 sm:w-8 sm:h-8" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="sys-title text-[11px] text-ink-3 truncate">
-              <span className="hidden sm:inline">Trains {path.attribute.name} · </span>
-              {path.attribute.short} {path.stat}
-            </p>
+            <p className="sys-title text-[11px] text-ink-3 truncate">Path</p>
             <h1 className="mt-0.5 font-display text-3xl sm:text-4xl font-bold text-(--accent-ink) text-glow leading-none">
               {category.name}
             </h1>
@@ -211,7 +208,7 @@ function CategoryPage({ id }) {
         <div className="relative mt-5 grid grid-cols-3 gap-2">
           <Stat label="Quests" value={path.cleared} sub={path.quests} />
           <Stat label="Steps" value={path.journey.done} sub={path.journey.total} />
-          <Stat label="XP earned" value={path.xp.toLocaleString("en-US")} />
+          <Stat label="Steps left" value={path.journey.total - path.journey.done} />
         </div>
       </Panel>
 

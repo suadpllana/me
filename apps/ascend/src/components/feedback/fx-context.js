@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 
-// Visual effects: burst(anchorElement, { color, text, big }) plays a particle
-// burst + floating label (e.g. "+50 XP") centered on the element.
+// Visual effects: burst(anchorElement, { color, big }) plays a particle burst
+// centered on the element.
 export const FxContext = createContext(null);
 
 export function useFx() {

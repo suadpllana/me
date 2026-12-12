@@ -17,7 +17,7 @@ export default function DailyPage() {
             Your game plan
           </h1>
           <p className="mt-2 text-[15px] text-ink-2 max-w-2xl">
-            Today's habits from every path, and a month-by-month list of goals that gets everything done in time.
+            Today's habits from every path, and the goals you've chosen for each month until the deadline.
           </p>
           <ChristmasCountdown className="mt-3" />
         </div>

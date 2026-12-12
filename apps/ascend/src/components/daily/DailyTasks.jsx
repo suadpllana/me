@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Plus, Repeat, ShieldCheck, Timer } from "lucide-react";
+import { ChevronDown, Plus, Repeat, ShieldCheck, Timer } from "lucide-react";
 import { useGame } from "../../hooks/game-context";
-import { useCustomTasks, usePinned, useProgress } from "../../hooks/useLocalStorage";
+import { useCustomTasks, useLocalStorage, usePinned, useProgress } from "../../hooks/useLocalStorage";
 import { useToast } from "../feedback/toast-context";
 import { XP_RULES } from "../../data/game";
 import Panel, { PanelTitle } from "../ui/Panel";
@@ -27,6 +27,8 @@ export default function DailyTasks() {
   const [filterChoice, setFilter] = useState("all");
   const [adding, setAdding] = useState(false);
   const [highlight, setHighlight] = useState(null);
+  // The list folds away like an accordion; the choice is remembered.
+  const [open, setOpen] = useLocalStorage("ascend-daily-open", true);
   const allDone = daily.total > 0 && daily.done >= daily.total;
 
   const categories = paths.map((p) => ({ id: p.id, name: p.category.name, accent: p.accent }));
@@ -73,6 +75,7 @@ export default function DailyTasks() {
     const base = type === "checklist" ? { id, type, name, target: 1 } : { id, type: "check", name };
     addCustomTask(categoryId, { ...base, daily: true });
     setAdding(false);
+    setOpen(true);
     if (filter !== "all" && filter !== categoryId) setFilter("all");
     toast({ title: "New daily task", message: `${name} · ${nameOf(categoryId)}`, accent: accentOf(categoryId) });
     setHighlight({ id, accent: accentOf(categoryId) });
@@ -115,7 +118,13 @@ export default function DailyTasks() {
         </div>
       ) : (
         <>
-          <div className="mt-4 flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="daily-list"
+            className="mt-4 w-full flex items-center gap-4 rounded-2xl -mx-1 px-1 py-1 text-left hover:bg-panel-hi/60 transition-colors"
+          >
             <ProgressRing value={daily.done / daily.total} size={72} stroke={9} glow label={`${daily.done} of ${daily.total} daily tasks done`}>
               <span className="font-display text-lg font-bold text-ink tabular">
                 {daily.done}
@@ -132,57 +141,72 @@ export default function DailyTasks() {
                   : `From ${withDaily.length} paths · +${XP_RULES.daily} XP each.`}
               </p>
             </div>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-2.5">
-            {withDaily.length > 1 && (
-              <Segmented
-                className="max-w-full"
-                value={filter}
-                onChange={setFilter}
-                options={options}
-                label="Filter daily tasks by category"
-              />
-            )}
-            <span className="sm:ml-auto">{newButton}</span>
-          </div>
-
-          <ul className="mt-4 flex flex-col gap-2.5">
-            {sorted.map(({ task, path }) => (
-              <li key={task.id} id={`task-${task.id}`}>
-                <TaskItem
-                  task={task}
-                  value={progress[task.id]}
-                  accent={path.accent}
-                  categoryId={path.id}
-                  path={{ id: path.id, name: path.category.name }}
-                  streak={habitStreaks[task.id] ?? 0}
-                  pinned={!!pinned[task.id]}
-                  onTogglePin={() => togglePin(task.id)}
-                  categories={categories}
-                  onEdit={(changes) => {
-                    editTask(path.id, task.id, isCustom(path.id, task.id), changes, changes.type !== task.type);
-                    const moved = changes.categoryId && changes.categoryId !== path.id;
-                    toast(moved ? `Moved to ${nameOf(changes.categoryId)}` : "Daily task updated");
-                    if (moved) {
-                      if (filter !== "all") setFilter("all");
-                      setHighlight({ id: task.id, accent: accentOf(changes.categoryId) });
-                    }
-                  }}
-                  onDelete={() => {
-                    deleteTask(path.id, task.id, isCustom(path.id, task.id));
-                    toast({ message: `Deleted “${task.name}”`, accent: "#8b86a8" });
-                  }}
+            <span className="ml-auto shrink-0 flex items-center gap-2">
+              <span className="hidden sm:inline text-sm font-semibold text-ink-3">{open ? "Hide" : "Show"} tasks</span>
+              <span className="grid place-items-center w-10 h-10 rounded-xl bg-panel toon-btn">
+                <ChevronDown
+                  className={`w-5 h-5 text-ink transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+                  strokeWidth={2.75}
+                  aria-hidden="true"
                 />
-              </li>
-            ))}
-          </ul>
+              </span>
+            </span>
+          </button>
 
-          {filter !== "all" && (
-            <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-3">
-              <PathIcon id={filter} className="w-3.5 h-3.5" />
-              Showing {sorted.length} of {daily.total} daily tasks.
-            </p>
+          {open && (
+            <div id="daily-list" className="animate-fade">
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                {withDaily.length > 1 && (
+                  <Segmented
+                    className="max-w-full"
+                    value={filter}
+                    onChange={setFilter}
+                    options={options}
+                    label="Filter daily tasks by category"
+                  />
+                )}
+                <span className="sm:ml-auto">{newButton}</span>
+              </div>
+
+              <ul className="mt-4 flex flex-col gap-2.5">
+                {sorted.map(({ task, path }) => (
+                  <li key={task.id} id={`task-${task.id}`}>
+                    <TaskItem
+                      task={task}
+                      value={progress[task.id]}
+                      accent={path.accent}
+                      categoryId={path.id}
+                      path={{ id: path.id, name: path.category.name }}
+                      streak={habitStreaks[task.id] ?? 0}
+                      pinned={!!pinned[task.id]}
+                      onTogglePin={() => togglePin(task.id)}
+                      categories={categories}
+                      onEdit={(changes) => {
+                        editTask(path.id, task.id, isCustom(path.id, task.id), changes, changes.type !== task.type);
+                        const moved = changes.categoryId && changes.categoryId !== path.id;
+                        toast(moved ? `Moved to ${nameOf(changes.categoryId)}` : "Daily task updated");
+                        if (moved) {
+                          setOpen(true);
+                          if (filter !== "all") setFilter("all");
+                          setHighlight({ id: task.id, accent: accentOf(changes.categoryId) });
+                        }
+                      }}
+                      onDelete={() => {
+                        deleteTask(path.id, task.id, isCustom(path.id, task.id));
+                        toast({ message: `Deleted “${task.name}”`, accent: "#8b86a8" });
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+
+              {filter !== "all" && (
+                <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-3">
+                  <PathIcon id={filter} className="w-3.5 h-3.5" />
+                  Showing {sorted.length} of {daily.total} daily tasks.
+                </p>
+              )}
+            </div>
           )}
         </>
       )}

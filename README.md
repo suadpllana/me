@@ -59,6 +59,22 @@ current posts are placeholders marked `draft: true`; replace them, and delete
 All data stays in the browser's `localStorage`. Because every tab is served
 from this one site, the home page can read the same data the apps write.
 
+Sync and safety (see **Keep my data safe** on the home page):
+
+- The apps sync through `netlify/functions/{ascend,vault}-sync`, which relay to
+  the original sites. Every document that passes through is also backed up in
+  this site's own Netlify Blobs store `sync-backups` (`netlify/lib/backup.mjs`):
+  the latest copy, the first copy of each day (kept 6 months), and a copy from
+  before any sudden big drop or restore (kept forever). `sync-backup-daily`
+  backs up every known document once a day even when nobody visits.
+- `sync-backup` lists, downloads and restores backups; the sync code is the
+  auth, as for syncing itself.
+- A recovery password (`src/lib/recovery.js`) encrypts both sync codes in the
+  browser (PBKDF2 + AES-GCM) and stores only the ciphertext
+  (`sync-recovery`, store `sync-recovery`). The same password restores the codes
+  on any browser. Sync codes are never committed: this repository is public.
+- The shell asks the browser to keep its storage (`navigator.storage.persist()`).
+
 Device sync: the `ascend-sync` and `vault-sync` functions relay to the sync
 functions of **ascendpath.netlify.app** and **all-in-one-media.netlify.app**.
 Entering a sync code from an old app here opens the same data, and the old app

@@ -1,5 +1,6 @@
 import { Icon } from '../components/Icon'
 import LinkData from '../components/LinkData'
+import DataSafety from '../components/DataSafety'
 import { TOPICS } from '../opinions/topics'
 import { navigate } from '../lib/router'
 import { useSnapshot } from '../lib/snapshot'
@@ -126,6 +127,7 @@ export default function Home() {
       </section>
 
       <LinkData />
+      <DataSafety />
     </div>
   )
 }

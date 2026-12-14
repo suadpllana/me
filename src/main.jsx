@@ -7,6 +7,10 @@ import { consumeDeviceLink } from './lib/link'
 
 consumeDeviceLink()
 
+// Ask the browser to keep this site's storage (where the sync codes live)
+// instead of clearing it when space runs low or the site goes unused.
+navigator.storage?.persist?.().catch(() => {})
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />

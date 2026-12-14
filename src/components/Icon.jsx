@@ -7,6 +7,9 @@ const PATHS = {
   arrow: 'M5 12h14M13 6l6 6-6 6',
   link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  shield: 'M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6zM9 12l2 2 4-4',
+  download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
+  key: 'M14.5 9.5a4 4 0 1 1-1.2-2.8 4 4 0 0 1 1.2 2.8zM13.3 12.3 20 19M17 16l2-2M15 14l2-2',
 }
 
 export function Icon({ name, size = 18, className }) {

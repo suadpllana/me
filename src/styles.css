@@ -683,6 +683,61 @@ code {
   border-color: var(--edge-hi);
 }
 
+/* ---------- keep my data safe ---------- */
+
+.data + .data {
+  margin-top: 24px;
+}
+.safety-list {
+  margin: 14px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.safety-list b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.step-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.step .code-input + .code-input {
+  margin-top: 8px;
+}
+.badge-warn {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.08);
+}
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.btn-row .btn-ghost {
+  margin-top: 0;
+}
+.btn-small {
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.restore-select {
+  flex: 1 1 240px;
+  width: auto;
+  margin-top: 0;
+  font-family: inherit;
+  letter-spacing: 0;
+  font-size: 14px;
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 960px) {

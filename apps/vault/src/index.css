@@ -864,3 +864,97 @@ input[type='range'].range::-moz-range-thumb {
 [data-theme='documentary'] .texture {
   background: repeating-radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-2) 14%, transparent) 0 1px, transparent 1px 22px);
 }
+
+/* ------------------------------------------------------------- christmas */
+
+/* Snow, trees and fairy lights (components/festive). All of it sits behind
+   the content or hangs outside the layout, so no page moves. */
+
+.festive-snow {
+  color: #eef2ff;
+}
+[data-theme='book'] .festive-snow {
+  color: #c9d3e6;
+}
+[data-theme='book'] .festive-drift {
+  opacity: 0.7;
+}
+
+/* Only one strand of lights: under a world's own bar when there is one. */
+html:has([data-festive-bar]) .festive-lights-top {
+  display: none;
+}
+
+/* The trees stand above the phone tab bar, and are smaller and fainter where
+   they would sit behind content; in the wide side margins they show fully. */
+.festive-trees {
+  bottom: calc(60px + env(safe-area-inset-bottom));
+}
+.festive-tree {
+  width: 44px;
+  opacity: 0.55;
+}
+@media (min-width: 768px) {
+  .festive-trees {
+    bottom: 6px;
+  }
+  .festive-tree {
+    width: 60px;
+    opacity: 0.65;
+  }
+}
+@media (min-width: 1560px) {
+  .festive-tree {
+    width: 76px;
+    opacity: 0.95;
+  }
+}
+
+.festive-tree-light {
+  animation: festive-twinkle 2.6s ease-in-out infinite;
+}
+.festive-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 4px rgba(255, 210, 90, 0.7));
+  animation: festive-star 3.2s ease-in-out infinite;
+}
+
+.festive-bulb {
+  width: 6px;
+  height: 9px;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: var(--bulb);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--bulb) 70%, transparent);
+  animation: festive-twinkle 2.8s ease-in-out infinite;
+}
+.festive-bulb::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 4px;
+  height: 3px;
+  border-radius: 1px;
+  transform: translateX(-50%);
+  background: var(--muted);
+}
+
+@keyframes festive-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+@keyframes festive-star {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}

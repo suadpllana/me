@@ -5,6 +5,7 @@ import { useLibrary } from '../../hooks/useLibrary'
 import { useScrolled } from '../../hooks/useScrolled'
 import { cn } from '../../lib/cn'
 import Icon from '../ui/Icon'
+import FairyLights from '../festive/FairyLights'
 
 // A world's own navigation: its name in its display face, Discover + the
 // library tabs in its vocabulary (Watchlist / Diary, Want to Read / Reading
@@ -24,6 +25,7 @@ export default function CategoryBar({ category, tabKey, query, onQuery, overlay 
 
   return (
     <div
+      data-festive-bar
       className={cn(
         'sticky top-14 z-40 border-b transition-[background-color,border-color] duration-300 md:top-16',
         solid ? 'glass border-line/60' : 'border-transparent',
@@ -133,6 +135,7 @@ export default function CategoryBar({ category, tabKey, query, onQuery, overlay 
           </button>
         )}
       </div>
+      <FairyLights />
     </div>
   )
 }

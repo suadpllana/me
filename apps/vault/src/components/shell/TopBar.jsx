@@ -7,6 +7,7 @@ import Icon from '../ui/Icon'
 import AvatarMenu from './AvatarMenu'
 import Logo from './Logo'
 import FairyLights from '../festive/FairyLights'
+import SantaHat from '../festive/SantaHat'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -36,7 +37,10 @@ export default function TopBar({ onSearch }) {
     >
       <div className="shell flex h-full items-center gap-3 md:gap-5">
         <Link to="/" aria-label="Vault — home" className="flex shrink-0 items-center gap-2.5">
-          <Logo className="h-8 w-8 md:h-9 md:w-9" />
+          <span className="relative">
+            <Logo className="h-8 w-8 md:h-9 md:w-9" />
+            <SantaHat className="festive-hat pointer-events-none absolute -left-[8px] -top-[11px] w-[27px] md:-left-[9px] md:-top-[13px] md:w-[31px]" />
+          </span>
           <span className="hidden text-[19px] font-extrabold tracking-[-0.04em] text-fg lg:block">Vault</span>
         </Link>
 

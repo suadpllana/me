@@ -1,6 +1,9 @@
 // A thin string of twinkling fairy lights hanging under the lowest sticky bar
 // (the top bar, or a world's own bar on its pages). It is positioned absolutely
-// below its parent, so it takes no space in the layout.
+// below its parent, so it takes no space in the layout. Baubles hang from
+// both ends.
+import Ornaments from './Ornaments'
+
 const COLORS = ['#ff5a66', '#ffd25a', '#4fe08f', '#5ab8ff', '#ff8ad8']
 
 function Strand({ count, className }) {
@@ -45,7 +48,8 @@ function Strand({ count, className }) {
 export default function FairyLights({ className = '' }) {
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-full select-none ${className}`}>
-      <div className="shell">
+      <div className="shell relative">
+        <Ornaments />
         <Strand count={11} className="sm:hidden" />
         <Strand count={19} className="hidden sm:block xl:hidden" />
         <Strand count={27} className="hidden xl:block" />

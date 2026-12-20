@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarRange, Check, ChevronDown, Inbox, Info, Minus, Pencil, Pin, Plus, RotateCcw, Search, Undo2, X } from "lucide-react";
+import { CalendarRange, Check, ChevronDown, Copy, Inbox, Info, Minus, Pencil, Pin, Plus, RotateCcw, Search, Undo2, X } from "lucide-react";
 import { useMonthPlan } from "../../hooks/useMonthPlan";
 import { useProgress } from "../../hooks/useLocalStorage";
 import { useQuestActions } from "../../hooks/useQuestActions";
@@ -32,6 +32,67 @@ function RemoveButton({ label, onClick }) {
       className="shrink-0 grid place-items-center w-9 h-9 rounded-xl bg-panel text-ink-2 hover:text-[#ff9a9d] toon-btn"
     >
       <X className="w-4 h-4" strokeWidth={3} aria-hidden="true" />
+    </button>
+  );
+}
+
+// Copies a goal's title to the clipboard. Always shown, so it works on touch.
+async function writeClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Fallback for browsers or frames without the async clipboard API.
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.setAttribute("readonly", "");
+    el.style.position = "fixed";
+    el.style.opacity = "0";
+    document.body.appendChild(el);
+    el.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    el.remove();
+    return ok;
+  }
+}
+
+function CopyButton({ text }) {
+  const toast = useToast();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef(null);
+
+  const copy = async () => {
+    if (await writeClipboard(text)) {
+      setCopied(true);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 1500);
+      toast({ title: "Title copied", message: text, icon: Copy, accent: "#5b6cff" });
+    } else {
+      toast("Couldn't copy the title", "error");
+    }
+  };
+
+  const label = copied ? `Copied ${text}` : `Copy title: ${text}`;
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={label}
+      title={copied ? "Copied" : "Copy title"}
+      className={`shrink-0 grid place-items-center w-9 h-9 rounded-xl transition-colors ${
+        copied ? "text-[#2ec27e]" : "text-ink-3 hover:text-ink hover:bg-panel-hi"
+      }`}
+    >
+      {copied ? (
+        <Check className="w-4 h-4" strokeWidth={3} aria-hidden="true" />
+      ) : (
+        <Copy className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
+      )}
     </button>
   );
 }
@@ -97,6 +158,9 @@ function GoalRow({ unit, editing, onRemove }) {
           )}
         </span>
       </button>
+      <span className="pt-1.5">
+        <CopyButton text={name} />
+      </span>
       {editing && (
         <span className="pt-1.5">
           <RemoveButton label={`Remove ${name} from ${long(unit.month)}`} onClick={() => onRemove([unit.key], name, unit.spotKey)} />
@@ -126,6 +190,9 @@ function SlotRow({ row, editing, onRemove }) {
           </span>
         </span>
       </Link>
+      <span className="pt-1.5">
+        <CopyButton text={row.task.name} />
+      </span>
       {editing && (
         <span className="pt-1.5">
           <RemoveButton label={`Remove ${label} from ${long(row.month)}`} onClick={() => onRemove(row.keys, label)} />

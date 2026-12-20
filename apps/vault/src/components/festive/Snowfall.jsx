@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-// Light snowfall behind the app: a fixed canvas of small drifting flakes and a
-// faint snowdrift along the bottom edge. It sits with the ambient backdrop
+// Light snowfall behind the app: a fixed canvas of small drifting flakes. It sits with the ambient backdrop
 // (z-index -1), so it never covers content or catches clicks. Flakes are white
 // on dark worlds and a soft blue-grey on light ones (Books). With reduced
 // motion they are drawn once and stay still.
@@ -103,22 +102,6 @@ export default function Snowfall() {
   return (
     <div aria-hidden="true" className="festive-snow pointer-events-none fixed inset-0 z-[-1]">
       <canvas ref={ref} className="absolute inset-0 h-full w-full" />
-      <svg
-        className="festive-drift absolute inset-x-0 bottom-0 h-10 w-full md:h-14"
-        viewBox="0 0 1200 80"
-        preserveAspectRatio="none"
-      >
-        <path
-          d="M0 44 C120 24 230 28 340 42 S570 62 700 44 S940 20 1060 38 S1170 48 1200 40 V80 H0 Z"
-          fill="currentColor"
-          opacity="0.35"
-        />
-        <path
-          d="M0 60 C140 42 260 48 380 58 S620 72 760 58 S1010 44 1120 56 S1190 60 1200 58 V80 H0 Z"
-          fill="currentColor"
-          opacity="0.6"
-        />
-      </svg>
     </div>
   )
 }

@@ -149,7 +149,8 @@
   color-scheme: dark;
 }
 
-/* Books — a warm reading room: paper, ink, terracotta and ochre. Light. */
+/* Books — a warm reading room after dark: lamplit walnut, cream type,
+   terracotta and ochre. */
 [data-theme='book'],
 [data-accent='book'] {
   --accent: #a3432a;
@@ -161,22 +162,25 @@
   --display-case: none;
   --r-card: 3px;
 }
+[data-theme='book'],
 [data-accent='book'] {
-  /* terracotta is too dark on dark surfaces; lift it for accent-only use */
+  /* terracotta is too dark on dark surfaces; lift it */
   --accent: #e0774f;
+  --accent-2: #dba54a;
+  --on-accent: #1a110b;
 }
 [data-theme='book'] {
-  --bg: #f3ece0;
-  --bg-elev: #f8f2e8;
-  --surface: #fffaf2;
-  --surface-2: #efe5d4;
-  --line: #e0d3bd;
-  --fg: #2a1e14;
-  --fg-2: #4b3a2b;
-  --muted: #86725e;
+  --bg: #15100c;
+  --bg-elev: #1b1510;
+  --surface: #221a13;
+  --surface-2: #2c2219;
+  --line: #3a2d21;
+  --fg: #f3e9da;
+  --fg-2: #d8c8b2;
+  --muted: #a08b73;
   --read-font: 'Literata Variable', Georgia, serif;
   --r-ui: 10px;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 /* Games — HUD: carbon black, acid lime & teal, angular techno type. */
@@ -625,13 +629,13 @@ img {
 /* Books — paper fibre. */
 [data-theme='book'] .ambient {
   background:
-    radial-gradient(1100px 600px at 0% -10%, rgba(198, 139, 44, 0.16), transparent 70%),
-    radial-gradient(900px 600px at 100% 0%, rgba(163, 67, 42, 0.08), transparent 70%);
+    radial-gradient(1100px 600px at 0% -10%, rgba(219, 165, 74, 0.13), transparent 70%),
+    radial-gradient(900px 600px at 100% 0%, rgba(224, 119, 79, 0.08), transparent 70%);
 }
 [data-theme='book'] .ambient::before {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .18  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
-  opacity: 0.18;
-  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .85  0 0 0 0 .72  0 0 0 0 .55  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+  opacity: 0.06;
+  mix-blend-mode: screen;
 }
 
 /* Games — perspective grid rising from the floor. */
@@ -730,8 +734,8 @@ img {
 .paper {
   background: var(--surface);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.6) inset,
-    0 18px 40px -24px rgba(60, 35, 12, 0.35);
+    0 1px 0 rgba(255, 240, 220, 0.06) inset,
+    0 18px 40px -24px rgba(0, 0, 0, 0.7);
 }
 
 /* Editorial rules for documentaries. */
@@ -850,9 +854,9 @@ input[type='range'].range::-moz-range-thumb {
   mask-image: linear-gradient(135deg, black, transparent 65%);
 }
 [data-theme='book'] .texture {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .18  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
-  opacity: 0.25;
-  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .85  0 0 0 0 .72  0 0 0 0 .55  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+  opacity: 0.08;
+  mix-blend-mode: screen;
 }
 [data-theme='game'] .texture {
   background:
@@ -863,4 +867,92 @@ input[type='range'].range::-moz-range-thumb {
 }
 [data-theme='documentary'] .texture {
   background: repeating-radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--accent-2) 14%, transparent) 0 1px, transparent 1px 22px);
+}
+
+/* ------------------------------------------------------------- christmas */
+
+/* Snow, trees and fairy lights (components/festive). All of it sits behind
+   the content or hangs outside the layout, so no page moves. */
+
+.festive-snow {
+  color: #eef2ff;
+}
+
+/* Only one strand of lights: under a world's own bar when there is one. */
+html:has([data-festive-bar]) .festive-lights-top {
+  display: none;
+}
+
+/* The trees stand above the phone tab bar, and are smaller and fainter where
+   they would sit behind content; in the wide side margins they show fully. */
+.festive-trees {
+  bottom: calc(60px + env(safe-area-inset-bottom));
+}
+.festive-tree {
+  width: 44px;
+  opacity: 0.55;
+}
+@media (min-width: 768px) {
+  .festive-trees {
+    bottom: 6px;
+  }
+  .festive-tree {
+    width: 60px;
+    opacity: 0.65;
+  }
+}
+@media (min-width: 1560px) {
+  .festive-tree {
+    width: 76px;
+    opacity: 0.95;
+  }
+}
+
+.festive-tree-light {
+  animation: festive-twinkle 2.6s ease-in-out infinite;
+}
+.festive-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 4px rgba(255, 210, 90, 0.7));
+  animation: festive-star 3.2s ease-in-out infinite;
+}
+
+.festive-bulb {
+  width: 6px;
+  height: 9px;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: var(--bulb);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--bulb) 70%, transparent);
+  animation: festive-twinkle 2.8s ease-in-out infinite;
+}
+.festive-bulb::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 4px;
+  height: 3px;
+  border-radius: 1px;
+  transform: translateX(-50%);
+  background: var(--muted);
+}
+
+@keyframes festive-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+@keyframes festive-star {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
 }

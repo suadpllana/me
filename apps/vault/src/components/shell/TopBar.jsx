@@ -6,6 +6,7 @@ import { cn } from '../../lib/cn'
 import Icon from '../ui/Icon'
 import AvatarMenu from './AvatarMenu'
 import Logo from './Logo'
+import FairyLights from '../festive/FairyLights'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -65,6 +66,8 @@ export default function TopBar({ onSearch }) {
           <AvatarMenu />
         </div>
       </div>
+      {/* Hidden while a world's own bar sits below; that bar carries the lights. */}
+      <FairyLights className="festive-lights-top" />
     </header>
   )
 }

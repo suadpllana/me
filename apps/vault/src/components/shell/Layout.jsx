@@ -5,6 +5,7 @@ import MobileBar from './MobileBar'
 import CommandPalette from './CommandPalette'
 import Toaster from '../ui/Toaster'
 import { NoteEditorHost } from '../library/NoteEditor'
+import Festive from '../festive/Festive'
 
 export default function Layout() {
   const { pathname } = useLocation()
@@ -40,6 +41,8 @@ export default function Layout() {
       {/* Fixed backdrop: accent glows + each world's signature texture,
           driven by <html data-theme> (see index.css). */}
       <div aria-hidden className="ambient" />
+      {/* Christmas: snow and two small trees behind the content. */}
+      <Festive />
       <a
         href="#main"
         className="sr-only z-[100] rounded-ui bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-4"

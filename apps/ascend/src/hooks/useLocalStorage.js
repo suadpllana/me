@@ -69,6 +69,10 @@ export function ProgressProvider({ children }) {
   // cross-device sync code (null = sync off). The code is the secret that
   // identifies this user's document on the server.
   const [syncKey, setSyncKey] = useLocalStorage("solo-sync-key", null);
+  // the document as of the last sync, { key, doc }: what sync compares against
+  // to tell this device's own changes (removals included) from stale data.
+  // State like the rest, so it's stored together with the data it describes.
+  const [syncBase, setSyncBase] = useLocalStorage("solo-sync-base", null);
 
   // Keep the latest task-definition state in a ref so the long-lived effects
   // below (which we don't want to re-subscribe on every keystroke) can read
@@ -373,6 +377,8 @@ export function ProgressProvider({ children }) {
     doc,
     applyRemote,
     normalizeDoc: normalizeSyncedDoc,
+    savedBase: syncBase,
+    saveBase: setSyncBase,
   });
 
   const togglePin = useCallback(
@@ -387,8 +393,8 @@ export function ProgressProvider({ children }) {
     [setPinned]
   );
 
-  // Clearing stores "" rather than deleting the key, so a sync merge (local
-  // wins per key) can't bring an older copy of the note back.
+  // Clearing stores "" rather than deleting the key, so a first sync (which
+  // keeps entries only one side has) can't bring an older copy back.
   const setNote = useCallback(
     (key, text) => {
       setNotes((prev) => ({ ...prev, [key]: text }));

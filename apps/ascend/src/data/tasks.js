@@ -17,6 +17,10 @@ export const START_DATE = "2026-06-22T00:00:00";
 //                                             `target` of them).
 //        stored value shape: { items: [{ id, name, steps? }], checked: { [itemId]: true } }
 //        (`steps` are an item's own subtasks, see subtasks.js)
+//        A daily checklist with `ongoing: true` is a running project list: its
+//        ticks are never reset, and ticking anything in it (an item or a
+//        subtask) makes it done for that day. The ids ticked today are kept in
+//        the stored value as `today: { [id]: true }`; that is what resets.
 
 export const CATEGORIES = [
   {
@@ -120,6 +124,7 @@ export const CATEGORIES = [
         id: "mon_hunt_sidehustles",
         type: "checklist",
         daily: true,
+        ongoing: true,
         target: 5,
         name: "Hunt side hustles ",
         defaultItems: [
@@ -453,17 +458,62 @@ export function nextResetAt(now = Date.now()) {
   return wall - offsetAt(guess);
 }
 
+// ── ONGOING CHECKLISTS ── (see `ongoing` at the top)
+const ONGOING_IDS = new Set(CATEGORIES.flatMap((c) => c.tasks.filter((t) => t.ongoing).map((t) => t.id)));
+
+export const isOngoing = (task) => !!task.ongoing && !!task.daily && task.type === "checklist";
+
+// Values saved before ongoing checklists existed have no `today`. Their checks
+// were wiped every night, so whatever is checked was checked today.
+export function adoptOngoing(progress) {
+  let next = progress;
+  for (const id of ONGOING_IDS) {
+    const value = progress[id];
+    if (!Array.isArray(value?.items) || value.today) continue;
+    const ticked = Object.entries(value.checked ?? {}).filter(([, on]) => on);
+    next = { ...next, [id]: { ...value, today: Object.fromEntries(ticked) } };
+  }
+  return next;
+}
+
+// Carry `today` over from `prev` to `next`: add what was just ticked, drop what
+// was just unticked. Removing a finished item doesn't take the day away.
+export function trackToday(task, prev, next) {
+  if (!isOngoing(task) || !Array.isArray(next?.items)) return next;
+  const states = (value) => {
+    const map = new Map();
+    for (const it of value?.items ?? []) {
+      map.set(it.id, !!value.checked?.[it.id]);
+      for (const s of it.steps ?? []) map.set(s.id, !!s.done);
+    }
+    return map;
+  };
+  const before = states(prev);
+  const today = { ...prev?.today };
+  for (const [id, done] of states(next)) {
+    if (done && !before.get(id)) today[id] = true;
+    else if (!done) delete today[id];
+  }
+  return { ...next, today };
+}
+
 // Reset daily tasks at day rollover. For a simple check the whole value is
 // removed; for a checklist we keep its `items` (the permanent source links) and
 // only clear the `checked` map, so a daily checklist re-presents the same items
-// unchecked each day. Returns the same reference when nothing changed.
+// unchecked each day. An ongoing checklist keeps its checks too and only starts
+// a new day. Returns the same reference when nothing changed.
 export function resetDailyProgress(progress, dailyTaskIds) {
   let changed = false;
   const next = { ...progress };
   for (const id of dailyTaskIds) {
     if (!(id in next)) continue;
     const value = next[id];
-    if (value && typeof value === "object" && Array.isArray(value.items)) {
+    if (ONGOING_IDS.has(id) && Array.isArray(value?.items)) {
+      if (!value.today || Object.keys(value.today).length > 0) {
+        next[id] = { ...value, today: {} };
+        changed = true;
+      }
+    } else if (value && typeof value === "object" && Array.isArray(value.items)) {
       // Daily checklist: keep items, wipe checks (skip if already empty).
       if (value.checked && Object.keys(value.checked).length > 0) {
         next[id] = { items: value.items, checked: {} };
@@ -635,8 +685,10 @@ export function checklistGoal(task, state) {
 //   check     → state === true OR state === "no-profit" (completed but earned nothing)
 //   progress  → state (count) >= target
 //   checklist → checked items >= goal (all items checked, ≥ target of them)
+//               ongoing: anything ticked today
 export function isTaskComplete(task, state) {
   if (task.type === "progress") return (state ?? 0) >= task.target;
+  if (isOngoing(task)) return Object.keys(state?.today ?? {}).length > 0;
   if (task.type === "checklist") return checklistCount(state) >= checklistGoal(task, state);
   return state === true || state === "no-profit";
 }

@@ -18,7 +18,7 @@ import {
   Repeat,
   Trash2,
 } from "lucide-react";
-import { checklistCount, checklistGoal, isTaskComplete } from "../../data/tasks";
+import { checklistCount, checklistGoal, isOngoing, isTaskComplete } from "../../data/tasks";
 import { itemSteps } from "../../data/subtasks";
 import { useNotes, usePinned, useProgress } from "../../hooks/useLocalStorage";
 import { useCopy } from "../../hooks/useCopy";
@@ -235,8 +235,16 @@ export default function TaskItem({
             {isChecklist && (
               <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-3">
                 <ListChecks className="w-3 h-3" aria-hidden="true" />
-                Checklist · {done ? "all" : count} of {goal} item{goal === 1 ? "" : "s"}
-                {done ? " done" : ""}
+                {isOngoing(task) ? (
+                  <>
+                    {done ? "Done for today" : "Tick anything to count today"} · {count} of {goal} finished
+                  </>
+                ) : (
+                  <>
+                    Checklist · {done ? "all" : count} of {goal} item{goal === 1 ? "" : "s"}
+                    {done ? " done" : ""}
+                  </>
+                )}
               </span>
             )}
             <Meta task={task} streak={streak} noProfit={noProfit} path={path} done={done} showDaily={showDaily} />

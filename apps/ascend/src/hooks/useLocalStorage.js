@@ -1,5 +1,6 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
+  adoptOngoing,
   collectDailyTaskIds,
   dayKey,
   isTaskComplete,
@@ -109,7 +110,10 @@ export function ProgressProvider({ children }) {
   useEffect(() => {
     const runReset = () => {
       const today = dayKey();
-      if (lastDailyReset === today) return;
+      if (lastDailyReset === today) {
+        setProgress(adoptOngoing);
+        return;
+      }
       const dailyIds = collectDailyTaskIds(taskDefsRef.current);
       setProgress((prev) => resetDailyProgress(prev, dailyIds));
       setLastDailyReset(today);

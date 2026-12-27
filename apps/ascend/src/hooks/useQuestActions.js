@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { Ban, Trophy } from "lucide-react";
-import { isTaskComplete, taskUnitCount } from "../data/tasks";
+import { isTaskComplete, taskUnitCount, trackToday } from "../data/tasks";
 import { useProgress } from "./useLocalStorage";
 import { useFx } from "../components/feedback/fx-context";
 import { useToast } from "../components/feedback/toast-context";
@@ -21,8 +21,9 @@ export function useQuestActions() {
   const toast = useToast();
 
   const update = useCallback(
-    (task, next, { anchor, accent = "#5b6cff" } = {}) => {
+    (task, value, { anchor, accent = "#5b6cff" } = {}) => {
       const prev = progress[task.id];
+      const next = trackToday(task, prev, value);
       setTask(task.id, next);
 
       const delta = stepsDone(task, next) - stepsDone(task, prev);

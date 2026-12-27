@@ -39,6 +39,9 @@ Changes made to the copied apps:
 - Ascend checklist items can have subtasks of their own ("Game" → "Build mission one"):
   **⋯ → Add subtasks** on any item. They stay ticked through the daily reset, and
   ticking the last one ticks the item (logic in `apps/ascend/src/data/subtasks.js`).
+- **Hunt side hustles** is an *ongoing* daily checklist (`ongoing: true` in
+  `apps/ascend/src/data/tasks.js`): nothing in it is ever unticked by the daily reset, and
+  ticking any item or subtask makes the task done for that day, streak included.
 - Ascend has a dark cartoon look (night-purple page, black outlines, hard shadows, Fredoka /
   Nunito / Luckiest Guy fonts) and a **Daily** page (`/self-improvement#/daily`)
   in place of the old Stats page: every daily habit in one list, each tagged

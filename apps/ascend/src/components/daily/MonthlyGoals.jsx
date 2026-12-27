@@ -122,7 +122,7 @@ function GoalRow({ unit, editing, onRemove }) {
     const opts = { anchor: ref.current, accent: path.accent };
     if (unit.kind === "item") {
       const value = progress[task.id];
-      update(task, { items: value?.items ?? [], checked: { ...(value?.checked ?? {}), [item.id]: !done } }, opts);
+      update(task, { ...value, items: value?.items ?? [], checked: { ...(value?.checked ?? {}), [item.id]: !done } }, opts);
     } else {
       update(task, !done, opts);
     }

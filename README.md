@@ -71,7 +71,9 @@ Sync and safety (see **Keep my data safe** on the home page):
   the original sites. Every document that passes through is also backed up in
   this site's own Netlify Blobs store `sync-backups` (`netlify/lib/backup.mjs`):
   the latest copy, the first copy of each day (kept 6 months), and a copy from
-  before any sudden big drop or restore (kept forever). `sync-backup-daily`
+  before any sudden big drop or restore (kept forever). For Ascend also the
+  copy before any item, subtask or quest goes missing without having been
+  deleted (last 40). `sync-backup-daily`
   backs up every known document once a day even when nobody visits.
 - `sync-backup` lists, downloads and restores backups; the sync code is the
   auth, as for syncing itself.
@@ -80,6 +82,17 @@ Sync and safety (see **Keep my data safe** on the home page):
   (`sync-recovery`, store `sync-recovery`). The same password restores the codes
   on any browser. Sync codes are never committed: this repository is public.
 - The shell asks the browser to keep its storage (`navigator.storage.persist()`).
+
+Ascend merges devices item by item (`apps/ascend/src/data/merge.js`, tests in
+`merge.test.js`, run with `npm test` in `apps/ascend`). Something you added only
+disappears if it was deleted: deletions are recorded, and a device that merely
+lacks an item (offline, old version, old copy) can't remove it.
+
+The upstream function doesn't notice two devices saving at the same moment: it
+answers "saved" to both and keeps one. So every save has an id, listed in the
+document's `log`, and a device whose id is missing merges and saves again
+(`apps/ascend/src/data/syncEngine.js`; `syncEngine.test.js` simulates devices on
+a bad network). Restoring a backup adds to that log too.
 
 Device sync: the `ascend-sync` and `vault-sync` functions relay to the sync
 functions of **ascendpath.netlify.app** and **all-in-one-media.netlify.app**.

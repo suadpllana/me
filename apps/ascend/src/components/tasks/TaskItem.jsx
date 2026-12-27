@@ -19,7 +19,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { checklistCount, checklistGoal, isOngoing, isTaskComplete } from "../../data/tasks";
-import { itemSteps } from "../../data/subtasks";
+import { addLines, itemSteps, removeItem as withoutItem, restoreItem } from "../../data/subtasks";
 import { useNotes, usePinned, useProgress } from "../../hooks/useLocalStorage";
 import { useCopy } from "../../hooks/useCopy";
 import { useQuestActions } from "../../hooks/useQuestActions";
@@ -375,7 +375,7 @@ function ChecklistBody({ task, value, accent }) {
 
   const items = value?.items ?? [];
   const checked = value?.checked ?? {};
-  const withChanges = (next) => ({ items, checked, ...next });
+  const withChanges = (next) => ({ ...value, items, checked, ...next });
 
   const addItem = (e) => {
     e.preventDefault();
@@ -386,22 +386,28 @@ function ChecklistBody({ task, value, accent }) {
     setDraft("");
   };
 
+  // A pasted list becomes one item per line, indented lines their subtasks.
+  const pasteLines = (e) => {
+    const text = e.clipboardData.getData("text/plain");
+    if (draft || text.trim().split(/\r?\n/).length < 2) return;
+    e.preventDefault();
+    update(task, addLines(value, text), { accent });
+  };
+
   const toggleItem = (id, anchor) => {
     update(task, withChanges({ checked: { ...checked, [id]: !checked[id] } }), { anchor, accent });
   };
 
   const removeItem = (it) => {
     const before = value;
-    const nextChecked = { ...checked };
-    delete nextChecked[it.id];
     const key = itemPinKey(task.id, it.id);
     if (pins[key]) togglePin(key);
-    update(task, withChanges({ items: items.filter((x) => x.id !== it.id), checked: nextChecked }), { accent });
+    update(task, withoutItem(value, it.id), { accent });
     toast({
       message: `Removed “${it.name}”`,
       icon: Trash2,
       accent: "#8b86a8",
-      action: { label: "Undo", onClick: () => setTask(task.id, before) },
+      action: { label: "Undo", onClick: () => setTask(task.id, (now) => restoreItem(now, before, it.id)) },
     });
   };
 
@@ -515,6 +521,7 @@ function ChecklistBody({ task, value, accent }) {
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onPaste={pasteLines}
           placeholder="Add an item…"
           aria-label={`Add an item to ${task.name}`}
           className="flex-1 min-w-0 h-10 rounded-lg border-2 border-edge bg-void/60 px-3 text-sm text-ink placeholder:text-ink-3/70 focus:outline-none focus:border-(--accent)/60 transition-colors"
@@ -563,7 +570,7 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
   const toggle = () =>
     update(
       parentTask,
-      { items: value?.items ?? [], checked: { ...checked, [item.id]: !done } },
+      { ...value, checked: { ...checked, [item.id]: !done } },
       { anchor: checkRef.current, accent }
     );
 

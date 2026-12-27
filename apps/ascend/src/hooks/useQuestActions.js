@@ -1,3 +1,4 @@
+import { replay } from "../data/merge";
 import { useCallback } from "react";
 import { Ban, Trophy } from "lucide-react";
 import { isTaskComplete, taskUnitCount, trackToday } from "../data/tasks";
@@ -31,7 +32,7 @@ export function useQuestActions() {
       else if (anchor && delta < 0) burst(anchor, { color: "#8b86a8" });
       if (delta > 0) navigator.vibrate?.(12);
 
-      const undo = { label: "Undo", onClick: () => setTask(task.id, prev) };
+      const undo = { label: "Undo", onClick: () => setTask(task.id, (now) => replay(now, next, prev)) };
       const wasDone = isTaskComplete(task, prev);
       const nowDone = isTaskComplete(task, next);
       if (!task.daily && nowDone && !wasDone) {

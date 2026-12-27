@@ -6,32 +6,58 @@ import {
   isTaskComplete,
   nextResetAt,
   mergeAllTasks,
+  needsDailyReset,
   resetDailyProgress,
   seedDefaultItems,
 } from "../data/tasks";
+import { normalizeDoc } from "../data/syncEngine";
 import { useRemoteSync } from "./useRemoteSync";
 
+function readStored(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw == null ? null : { raw, value: JSON.parse(raw) };
+  } catch {
+    return null;
+  }
+}
+
 // Persist a piece of state to localStorage under `key`.
-// Returns [value, setValue] just like useState.
+// Returns [value, setValue] just like useState, plus `adopt`: take over what
+// another tab stored since (returns it, or undefined when nothing changed).
 export function useLocalStorage(key, initialValue) {
-  const [value, setValue] = useState(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw != null ? JSON.parse(raw) : initialValue;
-    } catch {
-      return initialValue;
-    }
-  });
+  const [stored] = useState(() => readStored(key));
+  const [value, setValue] = useState(stored ? stored.value : initialValue);
+  const rawRef = useRef(stored?.raw); // what this tab last read or wrote
 
   useEffect(() => {
+    const raw = JSON.stringify(value);
+    if (raw === rawRef.current) return;
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      localStorage.setItem(key, raw);
+      rawRef.current = raw;
     } catch {
       // storage full / unavailable — fail silently, app still works in-memory
     }
   }, [key, value]);
 
-  return [value, setValue];
+  const adopt = useCallback(() => {
+    const now = readStored(key);
+    if (!now || now.raw === rawRef.current) return undefined;
+    rawRef.current = now.raw;
+    setValue(now.value);
+    return now.value;
+  }, [key]);
+
+  return [value, setValue, adopt];
+}
+
+// If one part of the stored data is missing or damaged, start from the last
+// synced copy: starting empty would look like everything was removed here.
+function lastSynced(field, empty) {
+  const base = readStored("solo-sync-base")?.value;
+  const key = readStored("solo-sync-key")?.value;
+  return (key && base?.key === key && base.doc?.[field]) || empty;
 }
 
 // Shared app state. A single Provider holds progress + pins so every consumer
@@ -42,38 +68,38 @@ const ProgressContext = createContext(null);
 
 export function ProgressProvider({ children }) {
   // progress map: { [taskId]: boolean | number }
-  const [progress, setProgress] = useLocalStorage("solo-progress", {});
+  const [progress, setProgress, adoptProgress] = useLocalStorage("solo-progress", lastSynced("progress", {}));
   // pinned map:   { [taskId]: true }  — "focus now" tasks
-  const [pinned, setPinned] = useLocalStorage("solo-pinned", {});
+  const [pinned, setPinned, adoptPinned] = useLocalStorage("solo-pinned", lastSynced("pinned", {}));
   // user-added tasks, grouped by category id:
   //   { [categoryId]: [{ id, type, name, target? }] }
-  const [customTasks, setCustomTasks] = useLocalStorage("solo-custom-tasks", {});
+  const [customTasks, setCustomTasks, adoptCustomTasks] = useLocalStorage("solo-custom-tasks", lastSynced("customTasks", {}));
   // built-in tasks the user has deleted (can't be removed from the static
   // CATEGORIES array, so we hide them): { [taskId]: true }
-  const [hiddenTasks, setHiddenTasks] = useLocalStorage("solo-hidden-tasks", {});
+  const [hiddenTasks, setHiddenTasks, adoptHiddenTasks] = useLocalStorage("solo-hidden-tasks", lastSynced("hiddenTasks", {}));
   // edits to built-in tasks (name/type/daily overrides), merged at render time:
   //   { [taskId]: { name?, type?, daily? } }
-  const [taskEdits, setTaskEdits] = useLocalStorage("solo-task-edits", {});
+  const [taskEdits, setTaskEdits, adoptTaskEdits] = useLocalStorage("solo-task-edits", lastSynced("taskEdits", {}));
   // the local calendar day we last reset daily tasks on (YYYY-MM-DD)
-  const [lastDailyReset, setLastDailyReset] = useLocalStorage("solo-last-daily-reset", null);
+  const [lastDailyReset, setLastDailyReset, adoptLastDailyReset] = useLocalStorage("solo-last-daily-reset", lastSynced("lastDailyReset", null));
   // completion history, keyed by local day → taskId → snapshot:
   //   { "YYYY-MM-DD": { [taskId]: { name, daily, categoryId } } }
   // Powers the Stats page. Recorded the moment a task becomes complete; if it's
   // un-completed on the SAME day it's removed again. Past days are immutable.
-  const [completions, setCompletions] = useLocalStorage("solo-completions", {});
+  const [completions, setCompletions, adoptCompletions] = useLocalStorage("solo-completions", lastSynced("completions", {}));
   // which checklist tasks have had their default items seeded (one-shot):
   //   { [taskId]: true }
-  const [seeded, setSeeded] = useLocalStorage("solo-seeded", {});
+  const [seeded, setSeeded, adoptSeeded] = useLocalStorage("solo-seeded", lastSynced("seeded", {}));
   // free-text notes on quests and checklist items, keyed like pins:
   //   { [taskId | "taskId::itemId"]: string }  ("" = cleared)
-  const [notes, setNotes] = useLocalStorage("solo-notes", {});
+  const [notes, setNotes, adoptNotes] = useLocalStorage("solo-notes", lastSynced("notes", {}));
   // cross-device sync code (null = sync off). The code is the secret that
   // identifies this user's document on the server.
-  const [syncKey, setSyncKey] = useLocalStorage("solo-sync-key", null);
-  // the document as of the last sync, { key, doc }: what sync compares against
-  // to tell this device's own changes (removals included) from stale data.
+  const [syncKey, setSyncKey, adoptSyncKey] = useLocalStorage("solo-sync-key", null);
+  // what sync remembers of the server (see data/syncEngine.js): it tells this
+  // device's own changes from an old copy.
   // State like the rest, so it's stored together with the data it describes.
-  const [syncBase, setSyncBase] = useLocalStorage("solo-sync-base", null);
+  const [syncBase, setSyncBase, adoptSyncBase] = useLocalStorage("solo-sync-base", null);
 
   // Keep the latest task-definition state in a ref so the long-lived effects
   // below (which we don't want to re-subscribe on every keystroke) can read
@@ -81,12 +107,49 @@ export function ProgressProvider({ children }) {
   // never during render.
   const taskDefsRef = useRef({ customTasks, hiddenTasks, taskEdits });
   const progressRef = useRef(progress);
+  const prevProgressRef = useRef(progress); // what the completion logger saw last
   const seededRef = useRef(seeded);
   useEffect(() => {
     taskDefsRef.current = { customTasks, hiddenTasks, taskEdits };
     progressRef.current = progress;
     seededRef.current = seeded;
   });
+
+  // Another tab changed the data: take it over, or this tab's next edit would
+  // write its old copy over it. Everything at once, so the parts match.
+  const lastDailyResetRef = useRef(lastDailyReset);
+  useEffect(() => {
+    lastDailyResetRef.current = lastDailyReset;
+  }, [lastDailyReset]);
+  const adoptStored = useCallback(() => {
+    // the other tab has logged its completions itself
+    const stored = adoptProgress();
+    if (stored) prevProgressRef.current = progressRef.current = stored;
+    lastDailyResetRef.current = adoptLastDailyReset() ?? lastDailyResetRef.current;
+    for (const adopt of [
+      adoptPinned, adoptCustomTasks, adoptHiddenTasks, adoptTaskEdits,
+      adoptCompletions, adoptSeeded, adoptNotes, adoptSyncKey, adoptSyncBase,
+    ]) adopt();
+  }, [
+    adoptProgress, adoptLastDailyReset, adoptPinned, adoptCustomTasks, adoptHiddenTasks, adoptTaskEdits,
+    adoptCompletions, adoptSeeded, adoptNotes, adoptSyncKey, adoptSyncBase,
+  ]);
+  useEffect(() => {
+    // One event per key: wait until the other tab has written all of them.
+    let timer;
+    const onStorage = (e) => {
+      if (e.key && !e.key.startsWith("solo-")) return;
+      clearTimeout(timer);
+      timer = setTimeout(adoptStored, 30);
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", adoptStored);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", adoptStored);
+    };
+  }, [adoptStored]);
 
   // Seed checklist tasks that ship with `defaultItems` (e.g. the daily hunt
   // sources) the first time we see them — one-shot, tracked by the `seeded`
@@ -109,8 +172,10 @@ export function ProgressProvider({ children }) {
   // edited daily tasks are included.
   useEffect(() => {
     const runReset = () => {
+      // A tab that slept may hold an old copy, and the day may be reset already.
+      adoptStored();
       const today = dayKey();
-      if (lastDailyReset === today) {
+      if (!needsDailyReset(lastDailyResetRef.current, today)) {
         setProgress(adoptOngoing);
         return;
       }
@@ -136,15 +201,13 @@ export function ProgressProvider({ children }) {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [lastDailyReset, setProgress, setLastDailyReset]);
+  }, [lastDailyReset, adoptStored, setProgress, setLastDailyReset]);
 
   // ── COMPLETION LOGGER ──
   // Watch `progress` and, whenever a task's completion state flips, record it
   // into today's completion log (or un-record it if it flips back off the same
   // day). We diff against the previous progress snapshot so any code path that
   // changes progress — checkbox, checklist, focused view — is captured.
-  const prevProgressRef = useRef(progress);
-
   useEffect(() => {
     const prev = prevProgressRef.current;
     prevProgressRef.current = progress;
@@ -189,7 +252,7 @@ export function ProgressProvider({ children }) {
 
   const setTask = useCallback(
     (taskId, next) => {
-      setProgress((prev) => ({ ...prev, [taskId]: next }));
+      setProgress((prev) => ({ ...prev, [taskId]: typeof next === "function" ? next(prev[taskId]) : next }));
     },
     [setProgress]
   );
@@ -205,7 +268,8 @@ export function ProgressProvider({ children }) {
   );
 
   // Delete any task. Custom tasks are removed outright; built-in tasks are
-  // hidden (the static list can't be mutated). Either way we clean up the
+  // hidden (the static list can't be mutated). Either way the id is noted in
+  // hiddenTasks, and we clean up the
   // task's stored progress and any pins (whole-task or per-item).
   const deleteTask = useCallback(
     (categoryId, taskId, isCustom) => {
@@ -214,9 +278,9 @@ export function ProgressProvider({ children }) {
           ...prev,
           [categoryId]: (prev[categoryId] ?? []).filter((t) => t.id !== taskId),
         }));
-      } else {
-        setHiddenTasks((prev) => ({ ...prev, [taskId]: true }));
       }
+      // Also for custom tasks: it records the deletion for syncing.
+      setHiddenTasks((prev) => ({ ...prev, [taskId]: true }));
       setProgress((prev) => {
         if (!(taskId in prev)) return prev;
         const next = { ...prev };
@@ -300,9 +364,8 @@ export function ProgressProvider({ children }) {
   );
 
   // CROSS-DEVICE SYNC
-  // The full serializable app state, as one document. Field order matters:
-  // useRemoteSync compares JSON strings to detect changes, and mergeDocs in
-  // useRemoteSync.js builds documents with this same key order.
+  // The full serializable app state, as one document (its parts are listed in
+  // data/syncEngine.js as well).
   const doc = useMemo(
     () => ({
       progress,
@@ -318,38 +381,12 @@ export function ProgressProvider({ children }) {
     [progress, pinned, customTasks, hiddenTasks, taskEdits, seeded, completions, lastDailyReset, notes]
   );
 
-  const normalizeSyncedDoc = useCallback((data = {}) => {
-    const next = {
-      progress: data.progress ?? {},
-      pinned: data.pinned ?? {},
-      customTasks: data.customTasks ?? {},
-      hiddenTasks: data.hiddenTasks ?? {},
-      taskEdits: data.taskEdits ?? {},
-      seeded: data.seeded ?? {},
-      completions: data.completions ?? {},
-      lastDailyReset: data.lastDailyReset ?? null,
-      notes: data.notes ?? {},
-    };
-
-    const today = dayKey();
-    if (next.lastDailyReset !== today) {
-      const dailyIds = collectDailyTaskIds({
-        customTasks: next.customTasks,
-        taskEdits: next.taskEdits,
-      });
-      next.progress = resetDailyProgress(next.progress, dailyIds);
-      next.lastDailyReset = today;
-    }
-
-    return next;
-  }, []);
-
   // Write a server document back into local state (all setters batch into one
   // render). Missing fields fall back to empty so an older document shape
   // can't wipe state with `undefined`.
   const applyRemote = useCallback(
     (data) => {
-      const next = normalizeSyncedDoc(data);
+      const next = normalizeDoc(data);
 
       // Remote progress is history arriving from another device, not a fresh
       // local completion event. Keep the completion logger from re-recording it
@@ -373,16 +410,16 @@ export function ProgressProvider({ children }) {
       setLastDailyReset(next.lastDailyReset);
       setNotes(next.notes);
     },
-    [normalizeSyncedDoc, setProgress, setPinned, setCustomTasks, setHiddenTasks, setTaskEdits, setSeeded, setCompletions, setLastDailyReset, setNotes]
+    [setProgress, setPinned, setCustomTasks, setHiddenTasks, setTaskEdits, setSeeded, setCompletions, setLastDailyReset, setNotes]
   );
 
   const { status: syncStatus, lastSyncedAt, syncNow } = useRemoteSync({
     syncKey,
     doc,
     applyRemote,
-    normalizeDoc: normalizeSyncedDoc,
-    savedBase: syncBase,
-    saveBase: setSyncBase,
+    savedRecord: syncBase,
+    saveRecord: setSyncBase,
+    adoptStored,
   });
 
   const togglePin = useCallback(

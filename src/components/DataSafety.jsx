@@ -16,6 +16,7 @@ function backupLabel(b) {
   if (b.kind === 'latest') return `Latest · ${when(b.savedAt)}`
   if (b.kind === 'day') return `Start of ${new Date(b.id.slice(4)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
   if (b.id.endsWith('before-drop')) return `Before a big drop · ${when(b.savedAt)}`
+  if (b.id.endsWith('before-loss')) return `Before something went missing · ${when(b.savedAt)}`
   if (b.id.endsWith('before-restore')) return `Before a restore · ${when(b.savedAt)}`
   return when(b.savedAt)
 }

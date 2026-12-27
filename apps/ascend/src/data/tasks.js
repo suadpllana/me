@@ -17,6 +17,8 @@ export const START_DATE = "2026-06-22T00:00:00";
 //                                             `target` of them).
 //        stored value shape: { items: [{ id, name, steps? }], checked: { [itemId]: true } }
 //        (`steps` are an item's own subtasks, see subtasks.js)
+//        `removed: { [id]: true }` lists deleted items and subtasks, so that
+//        syncing can tell a deletion from a device that never had them.
 //        A daily checklist with `ongoing: true` is a running project list: its
 //        ticks are never reset, and ticking anything in it (an item or a
 //        subtask) makes it done for that day. The ids ticked today are kept in
@@ -458,9 +460,17 @@ export function nextResetAt(now = Date.now()) {
   return wall - offsetAt(guess);
 }
 
+// Does a day's reset still have to happen? `last` is the day it last did. It can
+// be a day ahead of this device's: around midnight, or when a clock is off.
+// Clearing on every sync because of that would lose today's ticks.
+export function needsDailyReset(last, today = dayKey()) {
+  return last !== today && last !== shiftDay(today, 1);
+}
+
 // ── ONGOING CHECKLISTS ── (see `ongoing` at the top)
 const ONGOING_IDS = new Set(CATEGORIES.flatMap((c) => c.tasks.filter((t) => t.ongoing).map((t) => t.id)));
 
+export const isOngoingId = (taskId) => ONGOING_IDS.has(taskId);
 export const isOngoing = (task) => !!task.ongoing && !!task.daily && task.type === "checklist";
 
 // Values saved before ongoing checklists existed have no `today`. Their checks
@@ -516,7 +526,7 @@ export function resetDailyProgress(progress, dailyTaskIds) {
     } else if (value && typeof value === "object" && Array.isArray(value.items)) {
       // Daily checklist: keep items, wipe checks (skip if already empty).
       if (value.checked && Object.keys(value.checked).length > 0) {
-        next[id] = { items: value.items, checked: {} };
+        next[id] = { ...value, checked: {} };
         changed = true;
       }
     } else {

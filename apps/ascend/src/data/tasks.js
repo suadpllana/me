@@ -15,7 +15,8 @@ export const START_DATE = "2026-06-22T00:00:00";
 //                                             add. Completes when every item is
 //                                             checked (and you've added at least
 //                                             `target` of them).
-//        stored value shape: { items: [{ id, name }], checked: { [itemId]: true } }
+//        stored value shape: { items: [{ id, name, steps? }], checked: { [itemId]: true } }
+//        (`steps` are an item's own subtasks, see subtasks.js)
 
 export const CATEGORIES = [
   {

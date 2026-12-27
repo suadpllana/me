@@ -2,7 +2,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import DailyTasks from "../components/daily/DailyTasks";
 import MonthlyGoals from "../components/daily/MonthlyGoals";
 import ChristmasTree from "../components/xmas/ChristmasTree";
-import ChristmasCountdown from "../components/xmas/ChristmasCountdown";
+import NewYearCountdown from "../components/xmas/NewYearCountdown";
 
 // Daily: today's daily tasks from every path, then the month-by-month plan
 // that gets every one-time goal done before the deadline.
@@ -19,7 +19,7 @@ export default function DailyPage() {
           <p className="mt-2 text-[15px] text-ink-2 max-w-2xl">
             Today's habits from every path, and the goals you've chosen for each month until the deadline.
           </p>
-          <ChristmasCountdown className="mt-3" />
+          <NewYearCountdown className="mt-3" />
         </div>
         <ChristmasTree className="w-20 sm:w-28 shrink-0 -mb-1" />
       </header>

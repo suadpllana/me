@@ -9,6 +9,7 @@ import {
   Copy,
   Flame,
   ListChecks,
+  ListPlus,
   Pencil,
   NotebookPen,
   Pin,
@@ -16,9 +17,9 @@ import {
   Plus,
   Repeat,
   Trash2,
-  X,
 } from "lucide-react";
 import { checklistCount, checklistGoal, isTaskComplete } from "../../data/tasks";
+import { itemSteps } from "../../data/subtasks";
 import { useNotes, usePinned, useProgress } from "../../hooks/useLocalStorage";
 import { useCopy } from "../../hooks/useCopy";
 import { useQuestActions } from "../../hooks/useQuestActions";
@@ -28,6 +29,8 @@ import Menu from "../ui/Menu";
 import PathIcon from "../ui/PathIcon";
 import { ProgressRing } from "../ui/Progress";
 import ConfirmModal from "../ConfirmModal";
+import InlineEdit from "./InlineEdit";
+import ItemSteps, { StepsToggle } from "./ItemSteps";
 import NoteModal, { NotePreview } from "./NoteModal";
 import TaskFormModal from "./TaskFormModal";
 
@@ -347,7 +350,8 @@ function SegmentBar({ count, goal, label }) {
   );
 }
 
-// Expanded checklist: tick, rename, pin or remove items; add new ones.
+// Expanded checklist: tick, rename, pin or remove items, or split them into
+// subtasks; add new ones.
 function ChecklistBody({ task, value, accent }) {
   const { update } = useQuestActions();
   const [, setTask] = useProgress();
@@ -358,7 +362,8 @@ function ChecklistBody({ task, value, accent }) {
   const [draft, setDraft] = useState("");
   const [noteItem, setNoteItem] = useState(null); // item whose note is open
   const [editingId, setEditingId] = useState(null);
-  const [editDraft, setEditDraft] = useState("");
+  // items whose subtasks were opened / folded by hand (shown by default)
+  const [stepsOpen, setStepsOpen] = useState({});
 
   const items = value?.items ?? [];
   const checked = value?.checked ?? {};
@@ -392,14 +397,12 @@ function ChecklistBody({ task, value, accent }) {
     });
   };
 
-  const saveEdit = () => {
-    const name = editDraft.trim();
-    if (!name) return;
-    update(task, withChanges({ items: items.map((it) => (it.id === editingId ? { ...it, name } : it)) }), {
-      accent,
-    });
+  const renameItem = (id, name) => {
+    update(task, withChanges({ items: items.map((it) => (it.id === id ? { ...it, name } : it)) }), { accent });
     setEditingId(null);
   };
+
+  const showSteps = (id, open) => setStepsOpen((prev) => ({ ...prev, [id]: open }));
 
   return (
     <div className="border-t-2 border-edge bg-panel px-1.5 sm:px-2 pt-1.5 pb-2.5">
@@ -411,39 +414,17 @@ function ChecklistBody({ task, value, accent }) {
           const itemDone = !!checked[it.id];
           const key = itemPinKey(task.id, it.id);
           const itemNote = notes[key] ?? "";
+          const stepsShown = stepsOpen[it.id] ?? itemSteps(it).length > 0;
 
           if (editingId === it.id) {
             return (
               <li key={it.id} className="flex items-center gap-1.5 px-1.5 py-1.5">
-                <input
-                  type="text"
-                  autoFocus
-                  value={editDraft}
-                  onChange={(e) => setEditDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") saveEdit();
-                    if (e.key === "Escape") setEditingId(null);
-                  }}
-                  aria-label="Item name"
-                  className="flex-1 min-w-0 h-10 rounded-lg border-2 border-(--accent)/70 bg-void/70 px-3 text-sm text-ink focus:outline-none"
+                <InlineEdit
+                  name={it.name}
+                  label="Item"
+                  onSave={(name) => renameItem(it.id, name)}
+                  onCancel={() => setEditingId(null)}
                 />
-                <button
-                  type="button"
-                  aria-label="Save item"
-                  onClick={saveEdit}
-                  disabled={!editDraft.trim()}
-                  className="grid place-items-center w-10 h-10 rounded-lg text-emerald-400 hover:bg-ink/[0.06] disabled:opacity-40 transition-colors"
-                >
-                  <Check className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Cancel edit"
-                  onClick={() => setEditingId(null)}
-                  className="grid place-items-center w-10 h-10 rounded-lg text-ink-3 hover:text-ink hover:bg-ink/[0.06] transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
               </li>
             );
           }
@@ -472,9 +453,16 @@ function ChecklistBody({ task, value, accent }) {
                 {pins[key] && !itemDone && (
                   <Pin className="w-3.5 h-3.5 text-(--accent-ink) shrink-0 rotate-45" aria-label="Pinned" />
                 )}
+                <StepsToggle item={it} open={stepsShown} onToggle={() => showSteps(it.id, !stepsShown)} />
                 <Menu
                   label={`Actions for ${it.name}`}
                   items={[
+                    {
+                      label: "Add subtasks",
+                      icon: ListPlus,
+                      onSelect: () => showSteps(it.id, true),
+                      hidden: stepsShown,
+                    },
                     {
                       label: pins[key] ? "Unpin from focus" : "Pin to focus",
                       icon: pins[key] ? PinOff : Pin,
@@ -489,10 +477,7 @@ function ChecklistBody({ task, value, accent }) {
                     {
                       label: "Rename",
                       icon: Pencil,
-                      onSelect: () => {
-                        setEditingId(it.id);
-                        setEditDraft(it.name);
-                      },
+                      onSelect: () => setEditingId(it.id),
                     },
                     { label: "Remove", icon: Trash2, danger: true, onSelect: () => removeItem(it) },
                   ]}
@@ -502,6 +487,15 @@ function ChecklistBody({ task, value, accent }) {
                 <div className="pl-10 pr-2 pb-2">
                   <NotePreview text={itemNote} onOpen={() => setNoteItem(it)} />
                 </div>
+              )}
+              {stepsShown && (
+                <ItemSteps
+                  task={task}
+                  item={it}
+                  value={value}
+                  accent={accent}
+                  onDismiss={() => showSteps(it.id, undefined)}
+                />
               )}
             </li>
           );
@@ -551,6 +545,7 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
   const [notes, setNote] = useNotes();
   const copy = useCopy();
   const [noteOpen, setNoteOpen] = useState(false);
+  const [stepsOpen, setStepsOpen] = useState(true);
   const checkRef = useRef(null);
   const checked = value?.checked ?? {};
   const done = !!checked[item.id];
@@ -593,6 +588,7 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
             </span>
           </span>
         </button>
+        <StepsToggle item={item} open={stepsOpen} onToggle={() => setStepsOpen((o) => !o)} />
         <Pin className="w-3.5 h-3.5 text-(--accent-ink) shrink-0 rotate-45" aria-label="Pinned" />
         <Menu
           label={`Actions for ${item.name}`}
@@ -612,6 +608,11 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
       {note && (
         <div className="px-3 pb-3 -mt-1">
           <NotePreview text={note} onOpen={() => setNoteOpen(true)} />
+        </div>
+      )}
+      {stepsOpen && itemSteps(item).length > 0 && (
+        <div className="px-1.5 pb-1">
+          <ItemSteps task={parentTask} item={item} value={value} accent={accent} />
         </div>
       )}
       {noteOpen && (

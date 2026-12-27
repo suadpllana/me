@@ -9,7 +9,7 @@ import PacePanel from "../components/home/PacePanel";
 import PathCard from "../components/home/PathCard";
 import { PanelTitle } from "../components/ui/Panel";
 import ChristmasTree from "../components/xmas/ChristmasTree";
-import ChristmasCountdown from "../components/xmas/ChristmasCountdown";
+import NewYearCountdown from "../components/xmas/NewYearCountdown";
 
 function greeting(hour) {
   if (hour < 5) return "Still up";
@@ -48,7 +48,7 @@ export default function HomePage() {
           <p className="mt-1.5 text-sm sm:text-[15px] text-ink-2">
             <span className="font-display font-semibold text-system">[System]</span> {systemLine(game)}
           </p>
-          <ChristmasCountdown className="mt-3" />
+          <NewYearCountdown className="mt-3" />
         </div>
         <ChristmasTree className="w-20 sm:w-24 shrink-0 lg:hidden -mb-1" />
       </header>

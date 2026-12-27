@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
-import { addStep, itemSteps, removeStep, renameStep, toggleStep } from "../../data/subtasks";
+import { addStep, itemSteps, removeStep, renameStep, restoreStep, toggleStep } from "../../data/subtasks";
 import { useProgress } from "../../hooks/useLocalStorage";
 import { useQuestActions } from "../../hooks/useQuestActions";
 import { useToast } from "../feedback/toast-context";
@@ -59,7 +59,7 @@ export default function ItemSteps({ task, item, value, accent, onDismiss }) {
       message: `Removed “${step.name}”`,
       icon: Trash2,
       accent: "#8b86a8",
-      action: { label: "Undo", onClick: () => setTask(task.id, before) },
+      action: { label: "Undo", onClick: () => setTask(task.id, (now) => restoreStep(now, before, item.id, step.id)) },
     });
   };
 

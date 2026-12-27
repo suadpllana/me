@@ -189,7 +189,7 @@ export function ProgressProvider({ children }) {
 
   const setTask = useCallback(
     (taskId, next) => {
-      setProgress((prev) => ({ ...prev, [taskId]: next }));
+      setProgress((prev) => ({ ...prev, [taskId]: typeof next === "function" ? next(prev[taskId]) : next }));
     },
     [setProgress]
   );
@@ -205,7 +205,8 @@ export function ProgressProvider({ children }) {
   );
 
   // Delete any task. Custom tasks are removed outright; built-in tasks are
-  // hidden (the static list can't be mutated). Either way we clean up the
+  // hidden (the static list can't be mutated). Either way the id is noted in
+  // hiddenTasks, and we clean up the
   // task's stored progress and any pins (whole-task or per-item).
   const deleteTask = useCallback(
     (categoryId, taskId, isCustom) => {
@@ -214,9 +215,9 @@ export function ProgressProvider({ children }) {
           ...prev,
           [categoryId]: (prev[categoryId] ?? []).filter((t) => t.id !== taskId),
         }));
-      } else {
-        setHiddenTasks((prev) => ({ ...prev, [taskId]: true }));
       }
+      // Also for custom tasks: it records the deletion for syncing.
+      setHiddenTasks((prev) => ({ ...prev, [taskId]: true }));
       setProgress((prev) => {
         if (!(taskId in prev)) return prev;
         const next = { ...prev };

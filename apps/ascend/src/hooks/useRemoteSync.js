@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { mergeDocs, same } from "../data/merge";
 
 // Client half of the cross-device sync. The server (netlify/functions/sync.mjs)
 // stores one JSON document per sync code with a monotonically increasing `rev`.
@@ -8,21 +9,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 //   pull  - on mount, tab focus, coming back online, and every POLL_MS
 //   push  - debounced after any local change
 //
-// Conflict rules:
-//   - `base` is the last server document this device took in (kept in
-//     localStorage, so it survives reloads). Merging is three-way: per key, a
-//     value this device changed since `base` wins, anything else follows the
-//     server. That is what lets a removal (an unpinned task, a deleted note)
-//     stick: a stale device still holding the key has not changed it, so it
-//     drops it instead of bringing it back.
-//   - first sync under a code (no base yet): the server document wins per key
-//     and this device's extra entries are kept, except pins, which are taken
-//     from the server as they are.
-//   - completions are always unioned per day, so no history is lost.
+// Conflicts are merged item by item (see data/merge.js). `base` is the last
+// server document this device took in, kept in localStorage so it survives
+// reloads: it tells this device's own changes from an old copy.
 // Relayed (see netlify/functions/ascend-sync.mjs) to the original Ascend site so the same sync
 // code shares one document between ascendpath.netlify.app and this app.
 const ENDPOINT = "/.netlify/functions/ascend-sync";
 const PUSH_DEBOUNCE_MS = 1500;
+// Give up on a request that hangs (connection dropped halfway), so the next
+// attempt isn't blocked behind it.
+const TIMEOUT_MS = 20_000;
 const POLL_MS = 60_000;
 
 // Unambiguous alphabet (no 0/o, 1/l/i) - 12 chars is about 58 bits of entropy.
@@ -39,51 +35,6 @@ export function generateSyncCode() {
 export function normalizeSyncCode(input) {
   const code = String(input ?? "").trim().toLowerCase();
   return SYNC_CODE_RE.test(code) ? code : null;
-}
-
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
-// Three-way merge of a map: start from the server's copy and replay what this
-// device added, changed or removed since `base`.
-function mergeMap(remote = {}, local = {}, base = {}) {
-  const merged = { ...remote };
-  for (const key of new Set([...Object.keys(base), ...Object.keys(local)])) {
-    if (same(local[key], base[key])) continue;
-    if (key in local) merged[key] = local[key];
-    else delete merged[key];
-  }
-  return merged;
-}
-
-function mergeCompletions(remote = {}, local = {}) {
-  const merged = { ...remote };
-  for (const [day, tasks] of Object.entries(local)) {
-    merged[day] = { ...merged[day], ...tasks };
-  }
-  return merged;
-}
-
-// Merge the server's document with this device's. `base` is their last common
-// version, or null on the very first sync under a code.
-function mergeDocs(remote, local, base) {
-  const laterDay = (a, b) => ((String(a ?? "") > String(b ?? "") ? a : b) ?? null);
-  const map = (field) =>
-    base ? mergeMap(remote[field], local[field], base[field]) : { ...local[field], ...remote[field] };
-  return {
-    progress: map("progress"),
-    pinned: base ? map("pinned") : { ...remote.pinned },
-    customTasks: map("customTasks"),
-    hiddenTasks: map("hiddenTasks"),
-    taskEdits: map("taskEdits"),
-    seeded: map("seeded"),
-    completions: base
-      ? mergeCompletions(remote.completions, local.completions)
-      : mergeCompletions(local.completions, remote.completions),
-    // YYYY-MM-DD strings compare correctly; take the most recent reset so the
-    // pulling device doesn't re-reset a day the other device already handled.
-    lastDailyReset: laterDay(remote.lastDailyReset, local.lastDailyReset),
-    notes: map("notes"),
-  };
 }
 
 // `doc` is the full serializable app state; `applyRemote(doc)` writes a doc
@@ -132,7 +83,9 @@ export function useRemoteSync({ syncKey, doc, applyRemote, normalizeDoc = (value
       try {
         const normalize = normalizeRef.current;
 
-        const getRes = await fetch(`${ENDPOINT}?key=${encodeURIComponent(key)}`);
+        const getRes = await fetch(`${ENDPOINT}?key=${encodeURIComponent(key)}`, {
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
         if (!getRes.ok) throw new Error(`GET ${getRes.status}`);
         const remote = await getRes.json(); // { rev, data }
         if (keyRef.current !== key) continue; // code changed meanwhile
@@ -173,6 +126,7 @@ export function useRemoteSync({ syncKey, doc, applyRemote, normalizeDoc = (value
               method: "PUT",
               headers: { "content-type": "application/json" },
               body: JSON.stringify({ rev: revRef.current, data: toPush }),
+              signal: AbortSignal.timeout(TIMEOUT_MS),
             });
             if (putRes.status === 409) {
               const current = await putRes.json();

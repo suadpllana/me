@@ -9,6 +9,7 @@
     "build": "vite build",
     "deploy": "npm run build && npx netlify deploy --prod",
     "lint": "eslint .",
+    "test": "node --test \"src/**/*.test.js\"",
     "preview": "vite preview"
   },
   "dependencies": {

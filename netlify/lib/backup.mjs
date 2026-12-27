@@ -8,13 +8,17 @@
 //   <app>/<hash>/day/<date>    the first copy seen each day (kept KEEP_DAYS)
 //   <app>/<hash>/keep/<time>-<why>  kept forever: the copy before a big drop
 //                              in size, or before a restore
+//   <app>/<hash>/keep/<time>-before-loss  the copy before something you added
+//                              to Ascend went missing (last KEEP_LOSSES)
 //   <app>/<hash>/meta          { rev, day, weight } of the newest copy
 //   codes/<app>/<hash>         { app, code }: the codes backed up every day by
 //                              the scheduled function (private to the site)
 import { getStore } from '@netlify/blobs'
+import { lostSomething } from './lost.mjs'
 
 const KEEP_DAYS = 180
 const MIN_DAYS = 30
+const KEEP_LOSSES = 40
 const MAX_CODES_PER_APP = 10
 
 export const backupStore = () => getStore({ name: 'sync-backups', consistency: 'strong' })
@@ -43,6 +47,12 @@ export function summarize(app, data) {
 function weight(app, data) {
   const s = summarize(app, data)
   return app === 'vault' ? s.items : s.tasks + s.days + s.notes + s.custom
+}
+
+async function pruneLosses(store, prefix) {
+  const { blobs } = await store.list({ prefix: `${prefix}/keep/` })
+  const keys = blobs.map((b) => b.key).filter((k) => k.endsWith('-before-loss')).sort()
+  await Promise.all(keys.slice(0, -KEEP_LOSSES).map((k) => store.delete(k)))
 }
 
 function entryFor(app, doc, now = new Date()) {
@@ -97,6 +107,15 @@ export async function backup(app, code, doc) {
     if (meta.weight > 10 && w < meta.weight * 0.5) {
       const prev = await store.get(`${prefix}/latest`, { type: 'json' })
       if (prev) await store.setJSON(`${prefix}/keep/${entry.savedAt.replace(/[:.]/g, '-')}-before-drop`, prev, { metadata: metaOf(prev) })
+    }
+
+    // Smaller losses in Ascend, down to a single subtask.
+    if (app === 'ascend') {
+      const prev = await store.get(`${prefix}/latest`, { type: 'json' })
+      if (prev && lostSomething(prev.data, doc.data)) {
+        await store.setJSON(`${prefix}/keep/${entry.savedAt.replace(/[:.]/g, '-')}-before-loss`, prev, { metadata: metaOf(prev) })
+        await pruneLosses(store, prefix)
+      }
     }
 
     await store.setJSON(`${prefix}/latest`, entry, { metadata: metaOf(entry) })

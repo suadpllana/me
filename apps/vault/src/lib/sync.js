@@ -19,6 +19,8 @@ const CODE_RE = /^[a-z0-9][a-z0-9-]{7,63}$/
 const PUSH_DEBOUNCE_MS = 800
 const POLL_MS = 20_000
 const MAX_PUT_RETRIES = 3
+// Give up on a request that hangs, or no later sync could start.
+const TIMEOUT_MS = 20_000
 
 export const SYNC_STATUS_EVENT = 'vault:sync-status'
 
@@ -102,6 +104,7 @@ async function request(method, code, body) {
   try {
     res = await fetch(`${ENDPOINT}?key=${encodeURIComponent(code)}`, {
       method,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       ...(body !== undefined && {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
@@ -157,7 +160,14 @@ async function reconcile() {
         break
       }
 
-      if (sig(merged) !== sig(local)) {
+      // Edits made while the requests ran are in neither copy yet: keep them,
+      // and send them next.
+      const current = normalize(localLibrary.snapshot())
+      if (sig(current) !== sig(local)) {
+        merged = mergeSnapshots(current, merged)
+        schedulePush()
+      }
+      if (sig(merged) !== sig(current)) {
         localLibrary.applySnapshot(merged)
         onRemoteChange?.()
       }

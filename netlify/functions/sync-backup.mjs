@@ -52,9 +52,15 @@ export default async (req) => {
     for (let attempt = 0; attempt < 3; attempt++) {
       const current = await upstreamGet(app, code)
       await keepCopy(app, code, current, 'before-restore')
-      const { status, body } = await upstreamPut(app, code, { rev: current.rev ?? 0, data: entry.data })
+      // Ascend's documents list the saves they were built on (see
+      // apps/ascend/src/data/syncEngine.js). Restoring is one more on top, not
+      // a device that missed the latest ones.
+      const data = current.data?.log
+        ? { ...entry.data, log: [...current.data.log, `restore-${Date.now()}`] }
+        : entry.data
+      const { status, body } = await upstreamPut(app, code, { rev: current.rev ?? 0, data })
       if (status === 200) {
-        await backup(app, code, { rev: body.rev, data: entry.data })
+        await backup(app, code, { rev: body.rev, data })
         return json({ ok: true, rev: body.rev })
       }
       if (status !== 409) return json({ error: `sync answered ${status}` }, 502)

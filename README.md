@@ -88,6 +88,12 @@ Ascend merges devices item by item (`apps/ascend/src/data/merge.js`, tests in
 disappears if it was deleted: deletions are recorded, and a device that merely
 lacks an item (offline, old version, old copy) can't remove it.
 
+The upstream function doesn't notice two devices saving at the same moment: it
+answers "saved" to both and keeps one. So every save has an id, listed in the
+document's `log`, and a device whose id is missing merges and saves again
+(`apps/ascend/src/data/syncEngine.js`; `syncEngine.test.js` simulates devices on
+a bad network). Restoring a backup adds to that log too.
+
 Device sync: the `ascend-sync` and `vault-sync` functions relay to the sync
 functions of **ascendpath.netlify.app** and **all-in-one-media.netlify.app**.
 Entering a sync code from an old app here opens the same data, and the old app

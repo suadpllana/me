@@ -7,16 +7,23 @@
 // offline, runs an old version or holds an old copy lacks things too, so
 // deletions are recorded:
 //   checklist items, subtasks → value.removed: { [id]: true }
-//   custom quests             → hiddenTasks:   { [taskId]: true }
+//   quests, with their notes  → hiddenTasks:   { [taskId]: true }
 // Everything else is three-way per key: what this device changed since `base`
 // wins, the rest follows the server.
 //
-// Results start from the server's copy and keep its order, so a merge that
-// brings nothing new is identical to it (devices compare JSON to decide
-// whether to push).
-import { CATEGORIES, dayKey, isOngoingId } from "./tasks.js";
+// Results start from the server's copy and keep its order of items, so a merge
+// that brings nothing new equals it and isn't saved again.
+import { CATEGORIES, collectDailyTaskIds, dayKey, isOngoingId, mergeAllTasks } from "./tasks.js";
 
-export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Equal as JSON, whatever order the keys are in: two devices that build the same
+// document in a different order must not keep saving it to each other.
+export function same(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = (o) => Object.keys(o).filter((key) => o[key] !== undefined);
+  const [ka, kb] = [keys(a), keys(b)];
+  return ka.length === kb.length && ka.every((key) => has(b, key) && same(a[key], b[key]));
+}
 
 const has = (map, key) => !!map && Object.hasOwn(map, key);
 
@@ -38,6 +45,22 @@ function mergeKeeping(remote = {}, local = {}, base = {}) {
     if (!has(remote, key) || !same(local[key], base[key])) merged[key] = local[key];
   }
   return merged;
+}
+
+// Put back what either side still has and nobody deleted.
+function keepUnless(gone, merged, remote = {}, local = {}) {
+  for (const key of Object.keys({ ...remote, ...local })) {
+    if (!has(merged, key) && !gone(key)) merged[key] = has(remote, key) ? remote[key] : local[key];
+  }
+  return merged;
+}
+
+// The same note edited on two devices: keep both texts.
+function mergeText(remote, local, base) {
+  if (remote === base) return local;
+  if (!local || remote.includes(local)) return remote;
+  if (!remote || local.includes(remote)) return local;
+  return `${remote}\n\n${local}`;
 }
 
 // Items a checklist ships with. They can be older than recorded deletions and a
@@ -75,25 +98,29 @@ function mergeEntry(removed) {
     const { steps: rs, ...r } = remote;
     const { steps: ls, ...l } = local;
     const { steps: bs, ...b } = base ?? {};
-    const merged = base ? mergeMap(r, l, b) : { ...l, ...r };
+    // a field is never removed (unticking stores false), an old copy lacks it
+    const merged = base ? keepUnless(() => false, mergeMap(r, l, b), r, l) : { ...l, ...r };
     if (rs || ls) merged.steps = mergeList(rs, ls, bs, removed, mergeEntry(removed));
-    // unchanged → the server's own object, key order included
-    return same(sorted(merged), sorted(remote)) ? remote : merged;
+    return merged;
   };
 }
-const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 const isChecklist = (value) => Array.isArray(value?.items);
 
-function mergeChecklist(taskId, remote, local, base) {
+function mergeChecklist(remote, local, base, resetsDaily) {
   const known = isChecklist(base) ? base : null;
+  // Older versions drop this record. It only stops counting when the entry is
+  // back on the server: undone, or restored from a backup.
+  const back = new Set(remote.items.flatMap((it) => [it.id, ...(it.steps ?? []).map((s) => s.id)]));
   const removed = known
-    ? mergeMap(remote.removed, local.removed, known.removed)
+    ? keepUnless((id) => back.has(id) || !has(local.removed, id), mergeMap(remote.removed, local.removed, known.removed), {}, local.removed)
     : { ...local.removed, ...remote.removed };
   const items = mergeList(remote.items, local.items, known?.items, removed, mergeEntry(removed));
 
-  // Older versions still untick an ongoing list every night and drop `today`.
-  const mergeChecks = isOngoingId(taskId) || !known ? mergeKeeping : mergeMap;
+  // Unticking stores false, so a missing tick is an old copy, except in a list
+  // that starts over every day. (Older versions also untick an ongoing list
+  // every night, and drop `today`.)
+  const mergeChecks = resetsDaily && known ? mergeMap : mergeKeeping;
   const ids = new Set(items.map((it) => it.id));
   const checks = mergeChecks(remote.checked, local.checked, known?.checked);
   const merged = { ...remote, items, checked: Object.fromEntries(Object.entries(checks).filter(([id]) => ids.has(id))) };
@@ -105,14 +132,25 @@ function mergeChecklist(taskId, remote, local, base) {
   return merged;
 }
 
-function mergeProgress(remote = {}, local = {}, base) {
+// The change from `from` to `to`, applied to a value that may have changed since.
+export function replay(now, from, to) {
+  if (![now, from, to].every(isChecklist)) return to;
+  const unticked = Object.fromEntries(Object.keys(from.checked ?? {}).map((id) => [id, false]));
+  return mergeChecklist(now, { ...to, checked: { ...unticked, ...to.checked } }, from, false);
+}
+
+function mergeProgress(remote = {}, local = {}, base, tasks) {
+  const daily = collectDailyTaskIds(tasks);
   const merged = base ? mergeMap(remote, local, base) : { ...local, ...remote };
   for (const id of Object.keys(merged)) {
     if (isChecklist(remote[id]) && isChecklist(local[id])) {
-      merged[id] = mergeChecklist(id, remote[id], local[id], base?.[id]);
+      merged[id] = mergeChecklist(remote[id], local[id], base?.[id], daily.has(id) && !isOngoingId(id));
     }
   }
-  return merged;
+  // A list with items in it goes only with its quest (or its type).
+  const lists = new Set(mergeAllTasks(tasks).filter((t) => t.type === "checklist").map((t) => t.id));
+  const lost = (id) => !lists.has(id) || !(remote[id] ?? local[id])?.items?.length;
+  return keepUnless(lost, merged, remote, local);
 }
 
 // { [categoryId]: [quest] }, merged by quest id across categories (a quest can
@@ -145,20 +183,23 @@ function mergeCompletions(remote = {}, local = {}, base) {
 
 export function mergeDocs(remote, local, base) {
   const laterDay = (a, b) => ((String(a ?? "") > String(b ?? "") ? a : b) ?? null);
-  const map = (field) =>
-    base ? mergeMap(remote[field], local[field], base[field]) : { ...local[field], ...remote[field] };
+  const map = (field, mergeValue) =>
+    base ? mergeMap(remote[field], local[field], base[field], mergeValue) : { ...local[field], ...remote[field] };
   const hiddenTasks = map("hiddenTasks");
+  const customTasks = mergeCustomTasks(remote.customTasks, local.customTasks, base?.customTasks, hiddenTasks);
+  const taskEdits = keepUnless(() => false, map("taskEdits", (r, l, b) => mergeMap(r, l, b)), remote.taskEdits, local.taskEdits);
+  const deleted = (key) => has(hiddenTasks, key.split("::")[0]);
   return {
-    progress: mergeProgress(remote.progress, local.progress, base?.progress),
+    progress: mergeProgress(remote.progress, local.progress, base?.progress, { customTasks, hiddenTasks, taskEdits }),
     pinned: base ? map("pinned") : { ...remote.pinned },
-    customTasks: mergeCustomTasks(remote.customTasks, local.customTasks, base?.customTasks, hiddenTasks),
+    customTasks,
     hiddenTasks,
-    taskEdits: map("taskEdits"),
-    seeded: map("seeded"),
+    taskEdits,
+    seeded: { ...remote.seeded, ...local.seeded },
     completions: mergeCompletions(remote.completions, local.completions, base?.completions),
     // YYYY-MM-DD strings compare correctly; take the most recent reset so the
     // pulling device doesn't re-reset a day the other device already handled.
     lastDailyReset: laterDay(remote.lastDailyReset, local.lastDailyReset),
-    notes: map("notes"),
+    notes: keepUnless(deleted, map("notes", mergeText), remote.notes, local.notes),
   };
 }

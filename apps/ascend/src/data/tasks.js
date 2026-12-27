@@ -460,6 +460,13 @@ export function nextResetAt(now = Date.now()) {
   return wall - offsetAt(guess);
 }
 
+// Does a day's reset still have to happen? `last` is the day it last did. It can
+// be a day ahead of this device's: around midnight, or when a clock is off.
+// Clearing on every sync because of that would lose today's ticks.
+export function needsDailyReset(last, today = dayKey()) {
+  return last !== today && last !== shiftDay(today, 1);
+}
+
 // ── ONGOING CHECKLISTS ── (see `ongoing` at the top)
 const ONGOING_IDS = new Set(CATEGORIES.flatMap((c) => c.tasks.filter((t) => t.ongoing).map((t) => t.id)));
 

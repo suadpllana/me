@@ -1,35 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { mergeDocs, same } from "../data/merge";
+import { flushSync } from "react-dom";
+import { same } from "../data/merge";
+import { createSyncEngine, withoutLog } from "../data/syncEngine";
 
-// Client half of the cross-device sync. The server (netlify/functions/sync.mjs)
-// stores one JSON document per sync code with a monotonically increasing `rev`.
-// localStorage stays the source of truth for instant/offline use; this engine
-// reconciles it with the server:
+// Cross-device sync against the Netlify Function at /.netlify/functions/ascend-sync,
+// which relays to the original Ascend site (see netlify/functions).
 //
-//   pull  - on mount, tab focus, coming back online, and every POLL_MS
-//   push  - debounced after any local change
-//
-// Conflicts are merged item by item (see data/merge.js). `base` is the last
-// server document this device took in, kept in localStorage so it survives
-// reloads: it tells this device's own changes from an old copy.
-// Relayed (see netlify/functions/ascend-sync.mjs) to the original Ascend site so the same sync
-// code shares one document between ascendpath.netlify.app and this app.
+// The server stores one JSON document per sync code. This hook decides when to
+// sync: after an edit, on focus, when back online, every minute, and when the
+// page is being left. What a sync does is in data/syncEngine.js, how documents
+// are merged in data/merge.js.
 const ENDPOINT = "/.netlify/functions/ascend-sync";
 const PUSH_DEBOUNCE_MS = 1500;
+const POLL_MS = 60_000;
+const RETRY_MS = [3_000, 10_000, 30_000];
+// Look again shortly after a save, in case another device saved in the same
+// moment and only its copy was kept. Spread out so two devices don't collide again.
+const verifyDelay = () => 2000 + Math.random() * 2000;
 // Give up on a request that hangs (connection dropped halfway), so the next
 // attempt isn't blocked behind it.
 const TIMEOUT_MS = 20_000;
-const POLL_MS = 60_000;
+const LOCK_WAIT_MS = 45_000;
+// Browsers refuse bigger requests from a page that is closing.
+const MAX_CLOSING_BYTES = 60_000;
 
 // Unambiguous alphabet (no 0/o, 1/l/i) - 12 chars is about 58 bits of entropy.
 const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 export const SYNC_CODE_RE = /^[a-z0-9][a-z0-9-]{7,63}$/;
 
-export function generateSyncCode() {
-  const bytes = new Uint8Array(12);
+function randomChars(length) {
+  const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
-  const chars = Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]);
-  return `${chars.slice(0, 4).join("")}-${chars.slice(4, 8).join("")}-${chars.slice(8).join("")}`;
+  return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+}
+
+export function generateSyncCode() {
+  const chars = randomChars(12);
+  return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8)}`;
 }
 
 export function normalizeSyncCode(input) {
@@ -37,30 +44,88 @@ export function normalizeSyncCode(input) {
   return SYNC_CODE_RE.test(code) ? code : null;
 }
 
+async function request(method, key, body, { closing = false } = {}) {
+  const payload = body && JSON.stringify(body);
+  const res = await fetch(`${ENDPOINT}?key=${encodeURIComponent(key)}`, {
+    method,
+    ...(payload && { headers: { "content-type": "application/json" }, body: payload }),
+    keepalive: closing && new Blob([payload]).size < MAX_CLOSING_BYTES,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok && res.status !== 409) throw new Error(`${method} ${res.status}`);
+  const reply = await res.json();
+  if (typeof reply?.rev !== "number") throw new Error("unexpected reply");
+  return { status: res.status, body: reply };
+}
+
+// Tabs of one browser share their storage, so only one syncs at a time. A tab
+// that was put to sleep holding the lock doesn't block the others for good.
+async function oneTabAtATime(run) {
+  if (!navigator.locks) return run();
+  let started = false;
+  try {
+    return await navigator.locks.request("ascend-sync", { signal: AbortSignal.timeout(LOCK_WAIT_MS) }, () => {
+      started = true;
+      return run();
+    });
+  } catch (err) {
+    if (started) throw err;
+    return run();
+  }
+}
+
 // `doc` is the full serializable app state; `applyRemote(doc)` writes a doc
-// back into React state. `syncKey` is null when sync is off. `savedBase` is the
-// persisted { key, doc } last synced; `saveBase` stores a new one.
-export function useRemoteSync({ syncKey, doc, applyRemote, normalizeDoc = (value) => value, savedBase, saveBase }) {
+// back into React state. `syncKey` is null when sync is off. `savedRecord` /
+// `saveRecord` persist what the engine remembers of the server. `adoptStored`
+// takes over what another tab stored.
+export function useRemoteSync({ syncKey, doc, applyRemote, savedRecord, saveRecord, adoptStored }) {
   // network status of the engine; "off" is derived from syncKey on return
   const [status, setStatus] = useState("syncing");
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
   const docRef = useRef(doc);
+  const keyRef = useRef(syncKey);
+  const recordRef = useRef(savedRecord);
   const applyRef = useRef(applyRemote);
-  const normalizeRef = useRef(normalizeDoc);
-  const savedBaseRef = useRef(savedBase);
+  const adoptRef = useRef(adoptStored);
   useEffect(() => {
     docRef.current = doc;
+    keyRef.current = syncKey;
     applyRef.current = applyRemote;
-    normalizeRef.current = normalizeDoc;
-    savedBaseRef.current = savedBase;
+    adoptRef.current = adoptStored;
   });
+  useEffect(() => {
+    recordRef.current = savedRecord;
+  }, [savedRecord]);
 
-  const keyRef = useRef(syncKey);
-  const revRef = useRef(0); // server rev this device last saw
-  const baseRef = useRef(null); // last server doc this device took in (null = never)
+  const syncRef = useRef(null); // the latest `sync`, for the timer
   const inflightRef = useRef(false);
   const queuedRef = useRef(false);
+  const failuresRef = useRef(0);
+  const timerRef = useRef(null); // the next retry or verification
+
+  const engineRef = useRef(null);
+  const engine = useCallback(
+    (options) => {
+      engineRef.current ??= createSyncEngine({
+        request,
+        getKey: () => keyRef.current,
+        getDoc: () => docRef.current,
+        applyDoc: (next) => {
+          docRef.current = next;
+          applyRef.current(next);
+        },
+        getRecord: () => (recordRef.current?.key === keyRef.current ? recordRef.current : null),
+        setRecord: (record) => {
+          recordRef.current = record;
+          saveRecord(record);
+        },
+        newId: () => randomChars(8),
+      });
+      return engineRef.current(options);
+    },
+    [saveRecord]
+  );
 
   const sync = useCallback(async () => {
     if (!keyRef.current) return;
@@ -70,142 +135,98 @@ export function useRemoteSync({ syncKey, doc, applyRemote, normalizeDoc = (value
       return;
     }
     inflightRef.current = true;
+    clearTimeout(timerRef.current);
     setStatus("syncing");
 
+    let next = null;
     do {
       queuedRef.current = false;
-      const key = keyRef.current;
-      if (!key) break;
-      const setBase = (data) => {
-        baseRef.current = data;
-        saveBase({ key, doc: data });
-      };
+      if (!keyRef.current) break;
       try {
-        const normalize = normalizeRef.current;
-
-        const getRes = await fetch(`${ENDPOINT}?key=${encodeURIComponent(key)}`, {
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+        const { pushed } = await oneTabAtATime(() => {
+          flushSync(() => adoptRef.current());
+          return engine();
         });
-        if (!getRes.ok) throw new Error(`GET ${getRes.status}`);
-        const remote = await getRes.json(); // { rev, data }
-        if (keyRef.current !== key) continue; // code changed meanwhile
-
-        // Read local state only now, so edits made during the request count.
-        // Everything is normalized to today, base included: yesterday's
-        // dailies being cleared must not look like an edit on this device.
-        const localDoc = normalize(docRef.current);
-        const base = baseRef.current && normalize(baseRef.current);
-
-        let toPush = null;
-
-        if (remote.data == null) {
-          // Nothing stored under this code: upload what we have.
-          revRef.current = remote.rev ?? 0;
-          toPush = localDoc;
-        } else {
-          const remoteData = normalize(remote.data);
-          const remoteNeedsWrite = !same(remoteData, remote.data);
-          if (remote.rev !== revRef.current || remoteNeedsWrite) {
-            // Server has something newer, or it needs normalized data written back.
-            const merged = normalize(mergeDocs(remoteData, localDoc, base));
-            revRef.current = remote.rev;
-            applyRef.current(merged);
-            docRef.current = merged;
-            setBase(remoteData);
-            if (!same(merged, remote.data)) toPush = merged;
-          } else if (!same(localDoc, base)) {
-            toPush = localDoc;
-          }
-        }
-
-        if (toPush) {
-          // One retry on rev conflict (another device wrote between GET and PUT).
-          let pushed = false;
-          for (let attempt = 0; attempt < 2; attempt++) {
-            const putRes = await fetch(`${ENDPOINT}?key=${encodeURIComponent(key)}`, {
-              method: "PUT",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({ rev: revRef.current, data: toPush }),
-              signal: AbortSignal.timeout(TIMEOUT_MS),
-            });
-            if (putRes.status === 409) {
-              const current = await putRes.json();
-              if (keyRef.current !== key) break;
-              revRef.current = current.rev;
-              const mine = normalize(docRef.current);
-              if (current.data == null) {
-                toPush = mine;
-              } else {
-                const currentData = normalize(current.data);
-                toPush = normalize(mergeDocs(currentData, mine, baseRef.current && normalize(baseRef.current)));
-                applyRef.current(toPush);
-                docRef.current = toPush;
-                setBase(currentData);
-              }
-              continue;
-            }
-            if (!putRes.ok) throw new Error(`PUT ${putRes.status}`);
-            const { rev } = await putRes.json();
-            if (keyRef.current !== key) break;
-            revRef.current = rev;
-            setBase(toPush);
-            pushed = true;
-            break;
-          }
-          if (keyRef.current !== key) continue;
-          if (!pushed) throw new Error("PUT conflict");
-        }
-
+        failuresRef.current = 0;
+        next = pushed ? verifyDelay() : null;
         setStatus("synced");
         setLastSyncedAt(Date.now());
       } catch {
         // Network down / not running under Netlify - stay offline, retry later.
+        next = RETRY_MS[failuresRef.current++] ?? null;
         setStatus("error");
       }
     } while (queuedRef.current);
 
     inflightRef.current = false;
-  }, [saveBase]);
+    if (next != null) timerRef.current = setTimeout(() => syncRef.current(), next);
+  }, [engine]);
 
-  // Key changes (connect / disconnect / switch code): reset sync bookkeeping.
-  // The first sync is deferred a tick so the effect body itself doesn't set
-  // state (and StrictMode's double mount collapses into one run).
   useEffect(() => {
-    keyRef.current = syncKey;
-    revRef.current = 0;
-    const saved = savedBaseRef.current;
-    baseRef.current = syncKey && saved?.key === syncKey ? saved.doc : null;
+    syncRef.current = sync;
+  }, [sync]);
+
+  // Key changes (connect / disconnect / switch code). The first sync is
+  // deferred a tick so the effect body itself doesn't set state (and
+  // StrictMode's double mount collapses into one run).
+  useEffect(() => {
+    failuresRef.current = 0;
     if (!syncKey) return;
     const timer = setTimeout(sync, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(timerRef.current);
+    };
   }, [syncKey, sync]);
 
   // Debounced push whenever local state changes.
   useEffect(() => {
     if (!syncKey) return;
-    if (same(doc, baseRef.current)) return;
+    if (recordRef.current?.key === syncKey && same(doc, withoutLog(recordRef.current.doc))) return;
     const timer = setTimeout(sync, PUSH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [doc, syncKey, sync]);
 
   // Pull when the tab regains focus / connectivity, and on a slow poll so a
-  // device left open picks up the other device's changes.
+  // device left open picks up the other device's changes. When the page is
+  // left, send what is still waiting: a phone may not run it again for days.
   useEffect(() => {
     if (!syncKey) return;
     const onWake = () => {
       if (document.visibilityState === "visible") sync();
     };
+    const onLeave = () => {
+      const record = recordRef.current;
+      if (inflightRef.current || record?.key !== syncKey || record.rev == null) return;
+      const arrived = record.pushRev == null || record.rev >= record.pushRev;
+      if (arrived && same(docRef.current, withoutLog(record.doc))) return;
+      inflightRef.current = true;
+      let sending;
+      // flushSync: the record must be stored before the page is gone
+      flushSync(() => {
+        sending = engine({ assume: true });
+      });
+      sending
+        .catch(() => {})
+        .finally(() => {
+          inflightRef.current = false;
+          onWake();
+        });
+    };
+    const onVisibility = () => (document.visibilityState === "visible" ? onWake() : onLeave());
     window.addEventListener("focus", onWake);
     window.addEventListener("online", onWake);
-    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("pagehide", onLeave);
+    document.addEventListener("visibilitychange", onVisibility);
     const interval = setInterval(onWake, POLL_MS);
     return () => {
       window.removeEventListener("focus", onWake);
       window.removeEventListener("online", onWake);
-      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("pagehide", onLeave);
+      document.removeEventListener("visibilitychange", onVisibility);
       clearInterval(interval);
     };
-  }, [syncKey, sync]);
+  }, [syncKey, sync, engine]);
 
   return {
     status: syncKey ? status : "off",

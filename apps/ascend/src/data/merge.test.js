@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeDocs, same } from "./merge.js";
+import { mergeDocs, replay, same } from "./merge.js";
 import { addLines, addStep, removeItem, removeStep, restoreItem, restoreStep, toggleStep } from "./subtasks.js";
 import { CATEGORIES, adoptOngoing, dayKey, resetDailyProgress, seedDefaultItems, trackToday } from "./tasks.js";
 import { lostSomething } from "../../../../netlify/lib/lost.mjs";
@@ -75,6 +75,36 @@ test("restoring a backup brings deleted things back", () => {
   const backup = doc(list(A, GAME));
   const now = doc(removeItem(list(A, GAME), "g"));
   assert.deepEqual(names(mergeDocs(backup, now, now)), ["A", "Game", "Game/Idea", "Game/Build"]);
+});
+
+test("a list that vanished with its device's data is kept, one of a deleted quest isn't", () => {
+  const base = doc(list(A));
+  assert.deepEqual(names(mergeDocs(base, doc(null), base)), ["A"]);
+  assert.deepEqual(names(mergeDocs(doc(null), base, base)), ["A"]);
+  assert.deepEqual(mergeDocs(base, doc(null, { hiddenTasks: { [HUNT]: true } }), base).progress, {});
+});
+
+test("the record of a deletion survives an old version, so a third device can't undo it", () => {
+  const base = doc(removeItem(list(A, GAME), "g"));
+  const { removed: _removed, ...old } = base.progress[HUNT];
+  const merged = mergeDocs(doc(old), base, base);
+  assert.deepEqual(names(mergeDocs(merged, doc(list(A, GAME)), doc(list(A, GAME)))), ["A"]);
+});
+
+test("a note changed on two devices keeps both texts", () => {
+  const d = (text) => doc(null, { notes: { x: text } });
+  assert.equal(mergeDocs(d("one"), d("two"), d("")).notes.x, "one\n\ntwo");
+  assert.equal(mergeDocs(d("one"), d("one more"), d("one")).notes.x, "one more");
+  assert.equal(mergeDocs(d(""), d("one"), d("one")).notes.x, "");
+});
+
+test("undo takes back one tick, not what arrived since", () => {
+  const before = { ...list(A, { id: "b", name: "B" }), checked: { b: true } };
+  const after = { ...before, checked: { a: true, b: true } };
+  const now = { ...after, items: [...after.items, { id: "n", name: "New" }], checked: { a: true, b: false } };
+  const v = replay(now, after, before);
+  assert.deepEqual(v.items.map((i) => i.id), ["a", "b", "n"]);
+  assert.deepEqual(v.checked, { b: false, a: false });
 });
 
 test("custom quests merge by quest", () => {

@@ -10,7 +10,7 @@ import Segmented from "../ui/Segmented";
 import { ResetTimer } from "../Countdown";
 import TaskItem from "../tasks/TaskItem";
 import TaskFormModal from "../tasks/TaskFormModal";
-import { isTaskComplete, newTaskId } from "../../data/tasks";
+import { isOngoing, isTaskComplete, newTaskId } from "../../data/tasks";
 
 // Every daily habit in one list, and the only place they're managed: add,
 // edit (name, type, category) and delete happen here. Daily tasks are still
@@ -40,10 +40,9 @@ export default function DailyTasks() {
     .filter(({ category }) => filter === "all" || category.id === filter)
     .map(({ task, category }) => ({ task, path: paths.find((p) => p.id === category.id) }));
   // Open habits first, cleared ones sink to the bottom (stable within each).
-  const sorted = [
-    ...rows.filter(({ task }) => !isTaskComplete(task, progress[task.id])),
-    ...rows.filter(({ task }) => isTaskComplete(task, progress[task.id])),
-  ];
+  // An ongoing checklist stays put: one tick clears it while you're still in it.
+  const sinks = ({ task }) => isTaskComplete(task, progress[task.id]) && !isOngoing(task);
+  const sorted = [...rows.filter((r) => !sinks(r)), ...rows.filter(sinks)];
 
   const options = [
     { value: "all", label: "All", count: daily.total },

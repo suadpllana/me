@@ -4,15 +4,14 @@ Self improvement, entertainment and opinions in one app.
 
 | Tab | URL | What it is |
 | --- | --- | --- |
-| Home | `/` | Live numbers from the other tabs |
-| Self Improvement | `/self-improvement` | **Ascend** (from [solo-leveling](https://github.com/suadpllana/solo-leveling) @ `6c987b1`) |
+| Self Improvement | `/self-improvement` (`/` opens its Daily page) | **Ascend** (from [solo-leveling](https://github.com/suadpllana/solo-leveling) @ `6c987b1`) |
 | Entertainment | `/entertainment` | **Vault** (from [all-in-one](https://github.com/suadpllana/all-in-one) @ `fbd4237`) |
 | My Opinions | `/opinions` | Sub-tabs: **Religion** (The Case Against God, prebuilt copy of disprovinggod.netlify.app) plus written topics (Geopolitics, Kosovo, Balkans, Economy, Society) |
 
 ## How it fits together
 
 ```
-src/              the shell: top tab bar + home page (React + Vite)
+src/              the shell: top tab bar + sync page (React + Vite)
 apps/ascend/      Self Improvement app, built to dist/app/ascend/
 apps/vault/       Entertainment app,    built to dist/app/vault/
 apps/opinions/    My Opinions, prebuilt static files -> dist/app/opinions/
@@ -63,9 +62,9 @@ current posts are placeholders marked `draft: true`; replace them, and delete
 ## Data
 
 All data stays in the browser's `localStorage`. Because every tab is served
-from this one site, the home page can read the same data the apps write.
+from this one site, the shell can read the sync codes the apps use.
 
-Sync and safety (see **Keep my data safe** on the home page):
+Sync and safety (the shield icon in the top bar, `/sync`):
 
 - The apps sync through `netlify/functions/{ascend,vault}-sync`, which relay to
   the original sites. Every document that passes through is also backed up in

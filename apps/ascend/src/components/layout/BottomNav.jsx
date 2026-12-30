@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { CalendarCheck, Compass, House } from "lucide-react";
+import { CalendarCheck, Compass } from "lucide-react";
 import { CATEGORY_MAP } from "../../data/tasks";
 import PathsSheet from "./PathsSheet";
 
@@ -23,7 +23,7 @@ function Bubble({ icon, active }) {
   );
 }
 
-// Phone / tablet tab bar: Home · Daily · Paths (sheet). Thumb-reachable
+// Phone / tablet tab bar: Daily · Paths (sheet). Thumb-reachable
 // and safe-area aware for iPhones.
 export default function BottomNav() {
   const { pathname } = useLocation();
@@ -37,14 +37,6 @@ export default function BottomNav() {
         className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-edge bg-abyss pb-[var(--safe-bottom)]"
       >
         <div className="mx-auto max-w-md h-[var(--nav-h)] flex items-stretch">
-          <NavLink to="/" end className={({ isActive }) => itemClass(isActive)}>
-            {({ isActive }) => (
-              <>
-                <Bubble icon={House} active={isActive} />
-                Home
-              </>
-            )}
-          </NavLink>
           <NavLink to="/daily" className={({ isActive }) => itemClass(isActive)}>
             {({ isActive }) => (
               <>

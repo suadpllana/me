@@ -13,13 +13,13 @@ import Segmented from "../components/ui/Segmented";
 import { ProgressRing } from "../components/ui/Progress";
 import TaskItem from "../components/tasks/TaskItem";
 import TaskFormModal from "../components/tasks/TaskFormModal";
-import FocusList from "../components/home/FocusList";
-import { collectFocus, doneKeys } from "../components/home/focus";
+import FocusList from "../components/tasks/FocusList";
+import { collectFocus, doneKeys } from "../components/tasks/focus";
 
 // Re-mount per path so search / filter state starts fresh on each one.
 export default function CategoryRoute() {
   const { id } = useParams();
-  if (!CATEGORY_MAP[id]) return <Navigate to="/" replace />;
+  if (!CATEGORY_MAP[id]) return <Navigate to="/daily" replace />;
   return <CategoryPage key={id} id={id} />;
 }
 
@@ -73,7 +73,7 @@ function CategoryPage({ id }) {
   const [clearedOnArrival] = useState(
     () => new Set(category.tasks.filter((t) => !t.daily && isTaskComplete(t, progress[t.id])).map((t) => t.id))
   );
-  const [focusFinished] = useState(() => doneKeys(pinned, progress, [path]));
+  const [focusFinished] = useState(() => doneKeys(pinned, progress, path));
 
   // Deep link (?highlight=<taskId>): scroll the row into view, pulse it, then
   // drop the param so a refresh doesn't replay it.
@@ -123,7 +123,7 @@ function CategoryPage({ id }) {
   // from undo — and moves to its new section on your next visit.
   const wasCleared = (t) => clearedOnArrival.has(t.id);
 
-  const focusCount = collectFocus([path], pinned, progress, focusFinished, { daily: false }).count;
+  const focusCount = collectFocus(path, pinned, progress, focusFinished).count;
   const activeQuests = tasks
     .filter((t) => !wasCleared(t) && !pinned[t.id])
     .sort((a, b) => (a.type === "check" ? 0 : 1) - (b.type === "check" ? 0 : 1));
@@ -295,7 +295,7 @@ function CategoryPage({ id }) {
         <div className="flex flex-col gap-7 animate-rise [animation-delay:120ms]">
           {show("active") && focusCount > 0 && (
             <Section id="focus-title" icon={Crosshair} title="Focus" right={<span className="font-mono text-xs text-ink-3">{focusCount}</span>}>
-              <FocusList pathIds={[id]} variant="list" manage finished={focusFinished} daily={false} />
+              <FocusList path={path} finished={focusFinished} />
             </Section>
           )}
 

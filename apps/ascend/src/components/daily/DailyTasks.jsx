@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Plus, Repeat, ShieldCheck, Timer } from "lucide-react";
 import { useGame } from "../../hooks/game-context";
-import { useCustomTasks, useLocalStorage, usePinned, useProgress } from "../../hooks/useLocalStorage";
+import { useCustomTasks, useLocalStorage, useProgress } from "../../hooks/useLocalStorage";
 import { useToast } from "../feedback/toast-context";
 import Panel, { PanelTitle } from "../ui/Panel";
 import PathIcon from "../ui/PathIcon";
@@ -20,7 +20,6 @@ import { isOngoing, isTaskComplete, newTaskId } from "../../data/tasks";
 export default function DailyTasks() {
   const { daily, habitStreaks, paths } = useGame();
   const [progress] = useProgress();
-  const [pinned, togglePin] = usePinned();
   const { customTasks, addCustomTask, deleteTask, editTask } = useCustomTasks();
   const toast = useToast();
   const [filterChoice, setFilter] = useState("all");
@@ -176,8 +175,6 @@ export default function DailyTasks() {
                       categoryId={path.id}
                       path={{ id: path.id, name: path.category.name }}
                       streak={habitStreaks[task.id] ?? 0}
-                      pinned={!!pinned[task.id]}
-                      onTogglePin={() => togglePin(task.id)}
                       categories={categories}
                       onEdit={(changes) => {
                         editTask(path.id, task.id, isCustom(path.id, task.id), changes, changes.type !== task.type);

@@ -43,7 +43,7 @@ Changes made to the copied apps:
   ticking any item or subtask makes the task done for that day, streak included.
 - Ascend has a dark cartoon look (night-purple page, black outlines, hard shadows, Fredoka /
   Nunito / Luckiest Guy fonts) and a **Daily** page (`/self-improvement#/daily`)
-  in place of the old Stats page: every daily habit in one list, each tagged
+  that the app opens on (it has no Home or Stats page): every daily habit in one list, each tagged
   with its path. Daily tasks are added, edited (including moving to another
   path) and deleted only there (the list folds away like an accordion); path
   pages list one-time quests. Plus monthly goals for the months left before

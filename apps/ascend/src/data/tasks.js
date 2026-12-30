@@ -1,9 +1,5 @@
 ﻿// ── DEADLINE ──
 export const DEADLINE_DATE = "2027-07-01T00:00:00";
-export const DEADLINE_LABEL = "1 JULY 2027";
-// When the journey began — used to gauge whether you're on pace. Pacing
-// assumes a steady, linear effort from START_DATE to DEADLINE_DATE.
-export const START_DATE = "2026-06-22T00:00:00";
 
 // Task types:
 //   { type: 'check' }                       → simple done/not done toggle
@@ -753,63 +749,4 @@ export function categoryUnitProgress(category, progress) {
     total += c.total;
   }
   return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
-}
-
-// ── PACING ──
-// Are you on track to finish everything by the deadline? Compares your actual
-// completion against the steady pace expected between START_DATE and
-// DEADLINE_DATE. Returns the numbers a UI needs to say "ahead / behind".
-export function computePace({ totalTasks, totalDone, now = Date.now() }) {
-  const start = new Date(START_DATE).getTime();
-  const end = new Date(DEADLINE_DATE).getTime();
-
-  const totalMs = Math.max(1, end - start);
-  const elapsedMs = Math.min(Math.max(0, now - start), totalMs);
-  const remainingMs = Math.max(0, end - now);
-
-  const DAY = 86400000;
-  const MONTH = DAY * 30.437; // avg month length
-
-  const daysLeft = Math.ceil(remainingMs / DAY);
-  const monthsLeft = remainingMs / MONTH;
-
-  // Where a steady effort would put you by now, vs. where you actually are.
-  const timeElapsedFrac = elapsedMs / totalMs; // 0..1
-  const expectedDone = Math.round(timeElapsedFrac * totalTasks);
-  const expectedPct = Math.round(timeElapsedFrac * 100);
-  // Floor (not round) so it matches the journey % shown elsewhere and never
-  // reads 100% before everything is actually done.
-  const actualPct = !totalTasks
-    ? 0
-    : totalDone >= totalTasks
-    ? 100
-    : Math.floor((totalDone * 100) / totalTasks);
-
-  const remainingTasks = Math.max(0, totalTasks - totalDone);
-  // Pace needed from now on to still finish on time.
-  const perMonthNeeded = monthsLeft > 0 ? remainingTasks / monthsLeft : remainingTasks;
-  const perWeekNeeded = remainingTasks / Math.max(remainingMs / (DAY * 7), 1e-9);
-
-  const deltaPct = actualPct - expectedPct; // + ahead, − behind
-  let status = "on-track";
-  if (deltaPct >= 5) status = "ahead";
-  else if (deltaPct <= -5) status = "behind";
-
-  const finished = remainingTasks === 0;
-  const overdue = remainingMs === 0 && !finished;
-
-  return {
-    actualPct,
-    expectedPct,
-    expectedDone,
-    deltaPct,
-    status, // "ahead" | "on-track" | "behind"
-    finished,
-    overdue,
-    daysLeft,
-    monthsLeft,
-    remainingTasks,
-    perMonthNeeded,
-    perWeekNeeded,
-  };
 }

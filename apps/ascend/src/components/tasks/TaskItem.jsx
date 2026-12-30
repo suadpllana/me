@@ -1,7 +1,5 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
-  ArrowRight,
   Ban,
   Check,
   ChevronDown,
@@ -15,7 +13,6 @@ import {
   Pin,
   PinOff,
   Plus,
-  Repeat,
   Trash2,
 } from "lucide-react";
 import { checklistCount, checklistGoal, isOngoing, isTaskComplete } from "../../data/tasks";
@@ -65,22 +62,15 @@ function Chip({ children, className = "", title }) {
   );
 }
 
-function Meta({ task, streak, noProfit, path, done, showDaily }) {
+function Meta({ task, streak, noProfit, path, done }) {
   const showStreak = task.daily && streak > 0;
-  const dailyChip = task.daily && showDaily;
-  if (!dailyChip && !showStreak && !noProfit && !path) return null;
+  if (!showStreak && !noProfit && !path) return null;
   return (
     <span className="mt-1 flex flex-wrap items-center gap-1.5">
       {path && (
         <Chip className="text-(--accent-ink) bg-(--accent)/10">
           <PathIcon id={path.id} className="w-3 h-3" />
           {path.name}
-        </Chip>
-      )}
-      {dailyChip && (
-        <Chip className="text-(--accent-ink)/90 bg-(--accent)/10" title="Resets at 12 AM Kosovo time">
-          <Repeat className="w-3 h-3" aria-hidden="true" />
-          Daily
         </Chip>
       )}
       {showStreak && (
@@ -102,12 +92,10 @@ function Meta({ task, streak, noProfit, path, done, showDaily }) {
   );
 }
 
-// One quest row. Works everywhere (path pages, Daily Quest, Focus):
+// One quest row. Works everywhere (path pages, Daily, Focus):
 //   onEdit / onDelete  — enable those menu actions (path pages, Daily page)
 //   categories         — [{ id, name, accent }]: lets Edit move a daily task
 //   path               — { id, name } shows a path chip (mixed-path lists)
-//   openable           — adds "Open in path" to the menu (home)
-//   showDaily          — label daily habits (lists that mix dailies with quests)
 //   streak             — current streak for daily habits
 export default function TaskItem({
   task,
@@ -120,13 +108,10 @@ export default function TaskItem({
   onDelete,
   streak = 0,
   path,
-  openable = false,
-  showDaily = false,
   forceOpen = false,
   categories,
 }) {
   const { update } = useQuestActions();
-  const navigate = useNavigate();
   const [notes, setNote] = useNotes();
   const copy = useCopy();
   const [dialog, setDialog] = useState(null); // "edit" | "delete" | "note" | null
@@ -160,12 +145,6 @@ export default function TaskItem({
       icon: CircleDollarSign,
       onSelect: () => update(task, true, { accent }),
       hidden: !isMoney || !noProfit,
-    },
-    {
-      label: "Open in path",
-      icon: ArrowRight,
-      onSelect: () => navigate(`/${categoryId}?highlight=${encodeURIComponent(task.id)}`),
-      hidden: !openable,
     },
     ...noteMenuItems({ note, onNote: () => setDialog("note"), onCopy: () => copy(task.name, "Title copied") }),
     { label: task.daily ? "Edit daily task" : "Edit quest", icon: Pencil, onSelect: () => setDialog("edit"), hidden: !onEdit },
@@ -247,7 +226,7 @@ export default function TaskItem({
                 )}
               </span>
             )}
-            <Meta task={task} streak={streak} noProfit={noProfit} path={path} done={done} showDaily={showDaily} />
+            <Meta task={task} streak={streak} noProfit={noProfit} path={path} done={done} />
           </span>
           {isChecklist && (
             <span
@@ -464,7 +443,7 @@ function ChecklistBody({ task, value, accent }) {
                     {it.name}
                   </span>
                 </button>
-                {pins[key] && !itemDone && (
+                {pins[key] && !itemDone && !task.daily && (
                   <Pin className="w-3.5 h-3.5 text-(--accent-ink) shrink-0 rotate-45" aria-label="Pinned" />
                 )}
                 <StepsToggle item={it} open={stepsShown} onToggle={() => showSteps(it.id, !stepsShown)} />
@@ -481,7 +460,8 @@ function ChecklistBody({ task, value, accent }) {
                       label: pins[key] ? "Unpin from focus" : "Pin to focus",
                       icon: pins[key] ? PinOff : Pin,
                       onSelect: () => togglePin(key),
-                      hidden: itemDone && !pins[key],
+                      // Focus is on path pages, which don't list daily tasks
+                      hidden: task.daily || (itemDone && !pins[key]),
                     },
                     ...noteMenuItems({
                       note: itemNote,
@@ -554,9 +534,8 @@ function ChecklistBody({ task, value, accent }) {
 }
 
 // A single pinned checklist item shown in a Focus list.
-export function FocusedItem({ parentTask, item, value, accent, categoryId, path, openable = false, onUnpin }) {
+export function FocusedItem({ parentTask, item, value, accent, onUnpin }) {
   const { update } = useQuestActions();
-  const navigate = useNavigate();
   const [notes, setNote] = useNotes();
   const copy = useCopy();
   const [noteOpen, setNoteOpen] = useState(false);
@@ -593,12 +572,6 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-medium leading-snug text-ink break-words">{item.name}</span>
             <span className="mt-1 flex flex-wrap items-center gap-1.5">
-              {path && (
-                <Chip className="text-(--accent-ink) bg-(--accent)/10">
-                  <PathIcon id={path.id} className="w-3 h-3" />
-                  {path.name}
-                </Chip>
-              )}
               <span className="text-xs text-ink-3 truncate">from {parentTask.name}</span>
             </span>
           </span>
@@ -610,13 +583,6 @@ export function FocusedItem({ parentTask, item, value, accent, categoryId, path,
           items={[
             { label: "Unpin from focus", icon: PinOff, onSelect: onUnpin },
             ...noteMenuItems({ note, onNote: () => setNoteOpen(true), onCopy: () => copy(item.name, "Title copied") }),
-            {
-              label: "Open in path",
-              icon: ArrowRight,
-              onSelect: () =>
-                navigate(`/${categoryId}?highlight=${encodeURIComponent(itemPinKey(parentTask.id, item.id))}`),
-              hidden: !openable,
-            },
           ]}
         />
       </div>

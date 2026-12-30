@@ -5,7 +5,6 @@ import {
   useCompletions,
   useCustomTasks,
   useLastDailyReset,
-  usePinned,
   useProgress,
 } from "../hooks/useLocalStorage";
 import { useToday } from "../hooks/useClock";
@@ -14,7 +13,6 @@ import { useToday } from "../hooks/useClock";
 // change and shares it, so every view shows identical numbers.
 export default function GameProvider({ children }) {
   const [progress] = useProgress();
-  const [pinned] = usePinned();
   const { customTasks, hiddenTasks, taskEdits } = useCustomTasks();
   const completions = useCompletions();
   const lastDailyReset = useLastDailyReset();
@@ -23,10 +21,10 @@ export default function GameProvider({ children }) {
   const game = useMemo(
     () =>
       buildGame(
-        { progress, pinned, customTasks, hiddenTasks, taskEdits, completions, lastDailyReset },
+        { progress, customTasks, hiddenTasks, taskEdits, completions, lastDailyReset },
         today
       ),
-    [progress, pinned, customTasks, hiddenTasks, taskEdits, completions, lastDailyReset, today]
+    [progress, customTasks, hiddenTasks, taskEdits, completions, lastDailyReset, today]
   );
 
   return <GameContext.Provider value={game}>{children}</GameContext.Provider>;

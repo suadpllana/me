@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import TopBar from './components/TopBar'
 import AppFrame from './components/AppFrame'
-import Home from './pages/Home'
+import SyncPage from './pages/SyncPage'
 import { useLocation } from './lib/router'
 import { getCodes } from './lib/link'
 import { OpinionsNav, TopicPage } from './opinions/Opinions'
@@ -20,8 +20,8 @@ export default function App() {
   // opened: { [sectionKey]: route the frame was first opened at }
   const [opened, setOpened] = useState(() => {
     const initial = showsApp ? { [active.key]: routeFromShell(active, loc) } : {}
-    // Linked apps load in the background so they sync right away and the home
-    // page numbers stay current without opening each tab.
+    // Linked apps load in the background so they sync right away,
+    // without opening each tab.
     const codes = getCodes()
     const linked = { self: codes.ascend, media: codes.vault }
     for (const s of SECTIONS) {
@@ -42,7 +42,7 @@ export default function App() {
   if (active.key === 'opinions' && !topic) lastReligion.current = loc.pathname + loc.search + loc.hash
 
   useEffect(() => {
-    document.title = active.app ? `${active.label} · Me` : 'Me'
+    document.title = `${active.label} · Me`
     document.documentElement.dataset.section = active.key
   }, [active])
 
@@ -50,7 +50,7 @@ export default function App() {
     <div className="shell">
       <TopBar active={active} lastUrl={lastUrl.current} />
       <main className="stage">
-        {active.key === 'home' && <Home />}
+        {active.key === 'sync' && <SyncPage />}
         {active.key === 'opinions' && <OpinionsNav topic={topic} religionUrl={lastReligion.current} />}
         {topic && <TopicPage slug={topic.slug} postId={topic.postId} />}
         {SECTIONS.filter((s) => s.key in opened).map((s) => (

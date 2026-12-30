@@ -1,5 +1,5 @@
 // Builds the whole site into dist/:
-//   dist/                 the shell (home page + tab bar), from src/
+//   dist/                 the shell (tab bar + sync page), from src/
 //   dist/app/ascend/      Self Improvement  (apps/ascend, a Vite app)
 //   dist/app/vault/       Entertainment     (apps/vault, a Vite app)
 //   dist/app/opinions/    My Opinions       (apps/opinions, prebuilt static files)
@@ -31,9 +31,9 @@ cpSync(join(root, 'apps', 'opinions'), join(dist, 'app', 'opinions'), {
   filter: (src) => !src.endsWith('README.md'),
 })
 
-// Give every tab a real entry file, so /self-improvement etc. load the shell
+// Give every tab (and /sync) a real entry file, so /self-improvement etc. load the shell
 // even where no SPA rewrite is configured.
-for (const section of ['self-improvement', 'entertainment', 'opinions']) {
+for (const section of ['self-improvement', 'entertainment', 'opinions', 'sync']) {
   cpSync(join(dist, 'index.html'), join(dist, section, 'index.html'))
 }
 

@@ -6,8 +6,8 @@
 // shows /app/ascend/#/daily. Keeping it in the hash means every shell URL maps
 // to a real file, so deep links and refreshes work without server rewrites.
 // `router` says how the app routes: 'hash' (HashRouter) or 'path' (BrowserRouter).
+// `start` is the app route its tab opens at first (default: the app's root).
 export const SECTIONS = [
-  { key: 'home', path: '/', label: 'Home', short: 'Home' },
   {
     key: 'self',
     path: '/self-improvement',
@@ -15,6 +15,7 @@ export const SECTIONS = [
     short: 'Improve',
     app: '/app/ascend/',
     router: 'hash',
+    start: '/daily',
     title: 'Ascend: self-improvement tracker',
     accent: 'var(--c-self)',
   },
@@ -40,12 +41,14 @@ export const SECTIONS = [
   },
 ]
 
-export function sectionForPath(pathname) {
-  return (
-    SECTIONS.find((s) => s.app && (pathname === s.path || pathname.startsWith(s.path + '/'))) ??
-    SECTIONS[0]
-  )
-}
+// The shell's own page for sync codes and backups, opened from the top bar.
+export const SYNC_PAGE = { key: 'sync', path: '/sync', label: 'Sync & backup' }
+
+// The tab (or sync page) a shell path belongs to, if any.
+export const matchSection = (pathname) =>
+  [...SECTIONS, SYNC_PAGE].find((s) => pathname === s.path || pathname.startsWith(s.path + '/'))
+
+export const sectionForPath = (pathname) => matchSection(pathname) ?? SECTIONS[0]
 
 // The app route ("/movies", "/daily", "" for the app's home) in a shell URL.
 // Also accepts the path form /entertainment/movies (used by older links).
@@ -63,6 +66,11 @@ export function routeFromApp(section, { pathname, search, hash }) {
 }
 
 export const shellUrl = (section, route) => section.path + (route ? '#' + route : '')
+
+export const startUrl = (section) => shellUrl(section, section.start)
+
+// Where the site opens: the Daily page.
+export const START_URL = startUrl(SECTIONS[0])
 
 // URL that loads the app showing `route`. Path-routed apps always load their
 // root (a real file) and are moved to the route after load, see AppFrame.

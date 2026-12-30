@@ -33,8 +33,8 @@ export default function AppFrame({ section, src, initialRoute, route, active, be
     }
   }
 
-  // The shell asked for a route the frame isn't showing (a link on the home
-  // page, a tab returning to where it was left, the back button): follow it.
+  // The shell asked for a route the frame isn't showing (a link in
+  // another tab, a tab returning to where it was left, the back button): follow it.
   // Routes that came from the frame itself already match, so this can't loop.
   useEffect(() => {
     activeRef.current = active

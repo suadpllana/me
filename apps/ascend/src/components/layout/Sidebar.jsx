@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { ArrowUpRight, CalendarCheck, Clapperboard, House, Hourglass } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, Clapperboard, Hourglass } from "lucide-react";
 import { useGame } from "../../hooks/game-context";
 import PathIcon from "../ui/PathIcon";
 import Brand from "./Brand";
@@ -9,12 +9,11 @@ import { DaysLeft } from "../Countdown";
 import { MEDIA_URL } from "./nav";
 import ChristmasTree from "../xmas/ChristmasTree";
 
-function MainLink({ to, end, icon, children }) {
+function MainLink({ to, icon, children }) {
   const Icon = icon;
   return (
     <NavLink
       to={to}
-      end={end}
       className={({ isActive }) =>
         `group flex items-center gap-3 h-11 px-3 rounded-2xl font-display text-[15px] font-semibold border-2 transition-all ${
           isActive
@@ -42,9 +41,6 @@ export default function Sidebar() {
         <HunterCard />
 
         <nav aria-label="Main" className="flex flex-col gap-1">
-          <MainLink to="/" end icon={House}>
-            Home
-          </MainLink>
           <MainLink to="/daily" icon={CalendarCheck}>
             Daily
           </MainLink>

@@ -54,24 +54,13 @@ function hasEntries(day) {
 // One pass over the task definitions + history that produces everything the
 // UI needs: per-path progress, today's daily tasks and streaks.
 export function buildGame(
-  { progress = {}, pinned = {}, customTasks, hiddenTasks, taskEdits, completions = {}, lastDailyReset },
+  { progress = {}, customTasks, hiddenTasks, taskEdits, completions = {}, lastDailyReset },
   today = dayKey()
 ) {
   const opts = { customTasks, hiddenTasks, taskEdits };
   // Until the day's reset has run, daily progress still holds yesterday's
   // checks (already counted from the log) — treat dailies as not done yet.
   const dailyFresh = lastDailyReset == null || lastDailyReset === today;
-  let dailyClears = 0;
-  let oneTimeClears = 0;
-
-  // Every clear ever logged, daily or one-time.
-  for (const day of Object.values(completions)) {
-    for (const entry of Object.values(day ?? {})) {
-      if (entry?.daily) dailyClears++;
-      else oneTimeClears++;
-    }
-  }
-
   const journey = { done: 0, total: 0 };
   const todayQuest = { done: 0, total: 0, tasks: [] };
 
@@ -81,8 +70,6 @@ export function buildGame(
     const pathDaily = { done: 0, total: 0 };
     let quests = 0;
     let cleared = 0;
-    let nextUp = null;
-    let pinnedNext = null;
 
     for (const task of category.tasks) {
       const state = task.daily && !dailyFresh ? undefined : progress[task.id];
@@ -100,10 +87,6 @@ export function buildGame(
       pathJourney.total += units.total;
       quests++;
       if (complete) cleared++;
-      else {
-        if (!nextUp) nextUp = task;
-        if (!pinnedNext && pinned[task.id]) pinnedNext = task;
-      }
     }
 
     journey.done += pathJourney.done;
@@ -119,7 +102,6 @@ export function buildGame(
       daily: pathDaily,
       quests,
       cleared,
-      nextUp: pinnedNext ?? nextUp,
     };
   });
 
@@ -151,6 +133,5 @@ export function buildGame(
     daily: { ...todayQuest, pct: percent(todayQuest.done, todayQuest.total) },
     streak: { current: currentStreak, best: bestStreak, doneToday },
     habitStreaks,
-    clears: { daily: dailyClears, oneTime: oneTimeClears, total: dailyClears + oneTimeClears },
   };
 }

@@ -13,7 +13,7 @@ export default function TopBar() {
         <Brand />
         <div className="flex items-center gap-2">
           <Link
-            to="/"
+            to="/daily"
             className="flex items-center gap-2 h-10 pl-2 pr-3 rounded-xl border-2 border-edge bg-panel shadow-[2px_2px_0_#07051a]"
             style={{ "--accent": "#5b6cff" }}
             aria-label={`Journey ${journey.pct}% complete, ${streak.current}-day streak`}

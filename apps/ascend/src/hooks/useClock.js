@@ -41,14 +41,8 @@ function createClock(intervalMs, read) {
   };
 }
 
-const secondClock = createClock(1000, () => Math.floor(Date.now() / 1000));
 const minuteClock = createClock(15000, () => Math.floor(Date.now() / 60000));
 const dayClock = createClock(15000, () => dayKey());
-
-// Current time in ms, ticking once per second. Keep to small leaf components.
-export function useNowSecond() {
-  return useSyncExternalStore(secondClock.subscribe, secondClock.get) * 1000;
-}
 
 // Current time in ms, ticking once per minute.
 export function useNowMinute() {

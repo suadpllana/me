@@ -8,7 +8,7 @@ export default function HunterCard() {
   const { journey, streak, daily } = useGame();
   return (
     <Link
-      to="/"
+      to="/daily"
       className="block rounded-2xl border-2 border-edge bg-panel p-3.5 toon-card"
       style={{ "--accent": "#5b6cff" }}
       aria-label={`Journey ${journey.pct}% complete`}

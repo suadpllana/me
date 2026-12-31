@@ -112,3 +112,17 @@ test("the second round reaches a device that ticked something meanwhile", () => 
   assert.equal(merged.progress[ID].items[1].steps.find((s) => s.id === "plan_game_1").done, true);
   assert.equal(merged.seeded.hustle_plans_2, true);
 });
+
+test("every step of the second round is in the planned order, also at the top", () => {
+  const items = HUSTLE_PLANS.map(({ id, item }) => ({ id, name: item, steps: [{ id: `own_${id}`, name: "Mine" }] }));
+  const first = run({ [ID]: { items, checked: {} } });
+  const { progress } = run(first.progress, first.seeded, 1);
+  for (const [i, plan] of HUSTLE_ROUNDS[1].plans.entries()) {
+    const expected = [`own_${plan.id}`];
+    for (let n = 0; n <= HUSTLE_PLANS[i].steps.length; n++) {
+      if (n > 0) expected.push(`plan_${plan.id}_${n}`);
+      plan.steps.forEach(([after], k) => after === n && expected.push(`plan2_${plan.id}_${k + 1}`));
+    }
+    assert.deepEqual(idsOf(progress, plan.id), expected);
+  }
+});

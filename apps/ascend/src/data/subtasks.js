@@ -141,7 +141,7 @@ export function addPlans(progress, seeded, { taskId, marker, prefix, plans }) {
       const [after, name] = Array.isArray(entry) ? entry : [null, entry];
       const id = `${prefix}_${plan.id}_${i + 1}`;
       if (known.has(plain(name)) || taken.has(id) || value.removed?.[id]) continue;
-      const at = after == null ? itemSteps(item).length : placeAfter(steps, `plan_${plan.id}_`, after);
+      const at = after == null ? itemSteps(item).length : placeAfter(steps, plan.id, prefix, after);
       steps.splice(at, 0, { id, name });
     }
     items = items.map((it) => (it === item ? { ...it, steps } : it));
@@ -151,11 +151,16 @@ export function addPlans(progress, seeded, { taskId, marker, prefix, plans }) {
 }
 
 // Where to insert behind step `n`: when that one was deleted, behind the closest
-// one before it that is left.
-function placeAfter(steps, prefix, n) {
-  const numbers = steps.map((s) => (s.id.startsWith(prefix) ? Number(s.id.slice(prefix.length)) : null));
-  const before = Math.max(...numbers.map((k) => (k != null && k <= n ? k : -1)));
-  if (before > 0) return numbers.indexOf(before) + 1;
-  const first = numbers.findIndex((k) => k != null);
-  return first < 0 ? steps.length : first;
+// one before it that is left. With none left, before every planned step.
+function placeAfter(steps, planId, prefix, n) {
+  const first = `plan_${planId}_`;
+  let at = -1;
+  let closest = 0;
+  steps.forEach(({ id }, i) => {
+    const number = id.startsWith(first) ? Number(id.slice(first.length)) : 0;
+    if (number > closest && number <= n) [at, closest] = [i, number];
+  });
+  if (at >= 0) return at + 1;
+  const planned = steps.findIndex(({ id }) => id.startsWith(first) || id.startsWith(`${prefix}_${planId}_`));
+  return planned < 0 ? steps.length : planned;
 }

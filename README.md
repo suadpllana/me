@@ -30,7 +30,7 @@ Changes made to the copied apps:
 
 - Vite `base` set to `/app/<name>/` (and `BrowserRouter basename` for Vault).
 - Sync endpoint changed to `/.netlify/functions/ascend-sync` / `vault-sync`.
-- Ascend's "Media tracker" link opens the Entertainment tab instead of the old site.
+- Ascend's "Media tracker" link is gone: the Entertainment tab does that.
 - Ascend has a cozy Christmas skin on top of its dark cartoon look: falling snow, a snowdrift,
   fairy lights, snow-capped cards, Christmas trees and a "days till New Year" chip
   (`apps/ascend/src/components/xmas/`). Daily tasks reset at 12 AM Kosovo time

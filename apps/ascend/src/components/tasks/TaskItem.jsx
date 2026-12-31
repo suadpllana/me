@@ -337,9 +337,6 @@ function SegmentBar({ count, goal, label }) {
   );
 }
 
-// More subtasks than this start folded.
-const LONG_STEPS = 12;
-
 // Expanded checklist: tick, rename, pin or remove items, or split them into
 // subtasks; add new ones.
 function ChecklistBody({ task, value, accent }) {
@@ -352,8 +349,7 @@ function ChecklistBody({ task, value, accent }) {
   const [draft, setDraft] = useState("");
   const [noteItem, setNoteItem] = useState(null); // item whose note is open
   const [editingId, setEditingId] = useState(null);
-  // items whose subtasks were opened / folded by hand (short lists are shown
-  // by default, long ones start folded)
+  // items whose subtasks were opened by hand (folded by default)
   const [stepsOpen, setStepsOpen] = useState({});
 
   const items = value?.items ?? [];
@@ -411,8 +407,7 @@ function ChecklistBody({ task, value, accent }) {
           const itemDone = !!checked[it.id];
           const key = itemPinKey(task.id, it.id);
           const itemNote = notes[key] ?? "";
-          const stepCount = itemSteps(it).length;
-          const stepsShown = stepsOpen[it.id] ?? (stepCount > 0 && stepCount <= LONG_STEPS);
+          const stepsShown = !!stepsOpen[it.id];
 
           if (editingId === it.id) {
             return (
@@ -544,7 +539,7 @@ export function FocusedItem({ parentTask, item, value, accent, onUnpin }) {
   const [notes, setNote] = useNotes();
   const copy = useCopy();
   const [noteOpen, setNoteOpen] = useState(false);
-  const [stepsOpen, setStepsOpen] = useState(true);
+  const [stepsOpen, setStepsOpen] = useState(false);
   const checkRef = useRef(null);
   const checked = value?.checked ?? {};
   const done = !!checked[item.id];

@@ -688,10 +688,13 @@ export function checklistCount(state) {
 
 // The live goal for a checklist: starts at `target`, but grows so it always
 // covers however many items you've added (add a 9th book → goal becomes 9).
+// A list that ships with its items has nothing left to add, so there the goal is
+// simply how many items it has now: delete 2 of 11 and it becomes 9.
 // Floored at 1 so a checklist can never be "complete" with zero checked items
 // (guards against a stray target: 0 with no items).
 export function checklistGoal(task, state) {
   const itemCount = state?.items?.length ?? 0;
+  if (task.defaultItems && Array.isArray(state?.items)) return Math.max(1, itemCount);
   return Math.max(1, task.target ?? 1, itemCount);
 }
 

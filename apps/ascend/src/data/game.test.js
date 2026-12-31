@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildGame } from "./game.js";
-import { CATEGORIES, isDueOn, shiftDay } from "./tasks.js";
+import { CATEGORIES, checklistGoal, isDueOn, isTaskComplete, shiftDay } from "./tasks.js";
 
 const GYM = "bod_gym";
 const gym = CATEGORIES.flatMap((c) => c.tasks).find((t) => t.id === GYM);
@@ -34,4 +34,22 @@ test("training on another day counts too, and other habits still need every day"
   assert.equal(game(7, log(GYM, 0, 1, 2, 4)).habitStreaks[GYM], 4);
   assert.equal(game(7, log("bod_water", 0, 1, 2)).habitStreaks.bod_water, 0);
   assert.equal(game(3, log("bod_water", 0, 1, 2)).habitStreaks.bod_water, 3);
+});
+
+test("a list that ships with its items counts the ones you kept", () => {
+  const looks = CATEGORIES.flatMap((c) => c.tasks).find((t) => t.id === "bod_skincare");
+  const items = looks.defaultItems.map((name, i) => ({ id: `i${i}`, name }));
+  const kept = items.slice(0, 9);
+  const ticked = (n) => Object.fromEntries(kept.slice(0, n).map((it) => [it.id, true]));
+  assert.equal(checklistGoal(looks, { items }), 11);
+  assert.equal(checklistGoal(looks, { items: kept }), 9);
+  assert.equal(isTaskComplete(looks, { items: kept, checked: ticked(8) }), false);
+  assert.equal(isTaskComplete(looks, { items: kept, checked: ticked(9) }), true);
+  assert.equal(isTaskComplete(looks, { items: [], checked: {} }), false);
+  assert.equal(checklistGoal(looks, undefined), 11); // not set up yet
+});
+
+test("a list you still have to fill keeps its goal", () => {
+  const videos = CATEGORIES.flatMap((c) => c.tasks).find((t) => t.id === "min_yt");
+  assert.equal(checklistGoal(videos, { items: [{ id: "a", name: "A" }] }), 60);
 });

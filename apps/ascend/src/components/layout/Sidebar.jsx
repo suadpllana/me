@@ -1,12 +1,11 @@
 import { NavLink } from "react-router-dom";
-import { ArrowUpRight, CalendarCheck, Clapperboard, Hourglass } from "lucide-react";
+import { CalendarCheck, Hourglass } from "lucide-react";
 import { useGame } from "../../hooks/game-context";
 import PathIcon from "../ui/PathIcon";
 import Brand from "./Brand";
 import HunterCard from "./HunterCard";
 import SyncButton from "./SyncButton";
 import { DaysLeft } from "../Countdown";
-import { MEDIA_URL } from "./nav";
 import ChristmasTree from "../xmas/ChristmasTree";
 
 function MainLink({ to, icon, children }) {
@@ -88,17 +87,6 @@ export default function Sidebar() {
             </NavLink>
           ))}
         </nav>
-
-        <a
-          href={MEDIA_URL}
-          target="_top"
-          className="flex items-center gap-3 h-11 px-3 rounded-2xl font-display text-[15px] font-semibold text-ink-2 hover:text-ink hover:bg-ink/[0.05] transition-colors"
-        >
-          <Clapperboard className="w-[18px] h-[18px]" aria-hidden="true" />
-          <span className="flex-1">Media tracker</span>
-          <ArrowUpRight className="w-4 h-4 text-ink-3" aria-hidden="true" />
-        </a>
-
       </div>
 
       <div className="border-t-[3px] border-edge px-4 py-3 flex flex-col gap-1">

@@ -473,6 +473,8 @@ function MonthCard({ month, open, onToggle, editing, onRemove, onAdd }) {
   const pct = month.total ? month.done / month.total : 0;
   const title = monthLabel(month.key);
   const accent = month.current ? "#ffbe0b" : "#5b6cff";
+  // Categories opened by hand (path id → true); all are folded by default.
+  const [openPaths, setOpenPaths] = useState({});
 
   return (
     <Panel as="article" accent={accent} brackets={month.current && left === 0 && month.total > 0} edge={month.current} className="p-0" aria-label={title}>
@@ -535,33 +537,46 @@ function MonthCard({ month, open, onToggle, editing, onRemove, onAdd }) {
               {groups.map(({ path, rows }) => {
                 const done = rows.filter((r) => r.done).length;
                 const count = rows.reduce((n, r) => n + (r.kind === "slot" ? r.count : 1), 0);
+                const shown = !!openPaths[path.id];
+                const listId = `month-${month.key}-${path.id}`;
                 return (
                   <section
                     key={path.id}
                     style={{ "--accent": path.accent }}
-                    className={`min-w-0 rounded-2xl border-[2.5px] border-edge bg-abyss p-2 ${editing ? "md:col-span-2" : ""}`}
+                    className={`min-w-0 rounded-2xl border-[2.5px] border-edge bg-abyss p-2 ${editing && shown ? "md:col-span-2" : ""}`}
                     aria-label={`${path.category.name} goals for ${title}`}
                   >
-                    <div className="flex items-center gap-2 px-1.5 pt-1 pb-2">
+                    <button
+                      type="button"
+                      onClick={() => setOpenPaths((prev) => ({ ...prev, [path.id]: !shown }))}
+                      aria-expanded={shown}
+                      aria-controls={shown ? listId : undefined}
+                      className="w-full min-h-11 flex items-center gap-2 px-1.5 py-1 rounded-xl text-left hover:bg-panel-hi transition-colors"
+                    >
                       <span className="grid place-items-center w-8 h-8 rounded-xl bg-(--accent) toon-chip text-onfill shrink-0">
                         <PathIcon id={path.id} className="w-4 h-4" />
                       </span>
-                      <Link to={`/${path.id}`} className="font-display text-[15px] font-bold text-ink hover:underline decoration-2">
-                        {path.category.name}
-                      </Link>
+                      <span className="min-w-0 truncate font-display text-[15px] font-bold text-ink">{path.category.name}</span>
                       <span className="ml-auto font-mono text-sm font-semibold text-ink-3 tabular">
                         {done}/{count}
                       </span>
-                    </div>
-                    <ul className="flex flex-col gap-0.5">
-                      {rows.map((r) =>
-                        r.kind === "slot" ? (
-                          <SlotRow key={r.key} row={r} editing={editing} onRemove={onRemove} />
-                        ) : (
-                          <GoalRow key={r.key} unit={r} editing={editing} onRemove={onRemove} />
-                        )
-                      )}
-                    </ul>
+                      <ChevronDown
+                        className={`w-5 h-5 shrink-0 text-ink-2 transition-transform duration-200 ${shown ? "rotate-180" : ""}`}
+                        strokeWidth={2.6}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {shown && (
+                      <ul id={listId} className="mt-1 flex flex-col gap-0.5">
+                        {rows.map((r) =>
+                          r.kind === "slot" ? (
+                            <SlotRow key={r.key} row={r} editing={editing} onRemove={onRemove} />
+                          ) : (
+                            <GoalRow key={r.key} unit={r} editing={editing} onRemove={onRemove} />
+                          )
+                        )}
+                      </ul>
+                    )}
                   </section>
                 );
               })}
@@ -653,7 +668,7 @@ export default function MonthlyGoals() {
             </div>
             <p className="mt-2">
               Open a month and tap <span className="font-bold text-ink">Add goals</span> to choose from the unassigned
-              goals. A goal you add stays in that month and no longer shows when adding to other months. Tap{" "}
+              goals. A goal you add stays in that month and no longer shows when adding to other months. Open a category and tap{" "}
               <X className="inline w-3.5 h-3.5 -mt-0.5" strokeWidth={3} aria-label="remove" /> on a goal to take it out
               of its month, and it's unassigned again. Your months are saved and synced.
             </p>

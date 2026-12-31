@@ -298,7 +298,7 @@ export const CATEGORIES = [
     accent: "#ff5a5f",
     tagline: "Temper the vessel",
     tasks: [
-      { id: "bod_gym", type: "check", daily: true, name: "Gym 6x per week consistently" },
+      { id: "bod_gym", type: "check", daily: true, weekdays: [6, 0, 1], name: "Go to the gym" },
       { id: "bod_physique", type: "check", name: "Reach target physique goal" },
       {
         id: "bod_skincare",
@@ -440,6 +440,14 @@ export function shiftDay(key, delta) {
   const [y, m, d] = key.split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1, d + delta));
   return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
+}
+
+// A daily task can be for some days of the week only: `weekdays` lists them
+// (0 = Sunday … 6 = Saturday). On other days it isn't shown and nothing is due.
+export function isDueOn(task, key) {
+  if (!task.weekdays?.length) return true;
+  const [y, m, d] = key.split("-").map(Number);
+  return task.weekdays.includes(new Date(Date.UTC(y, m - 1, d)).getUTCDay());
 }
 
 // Kosovo's offset from UTC (ms) at instant `ms`.

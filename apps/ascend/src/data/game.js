@@ -3,7 +3,7 @@
 // the existing synced app state (progress, completion history, task
 // definitions) — nothing new is stored or synced, so every device computes
 // the exact same numbers and they can never drift apart.
-import { CATEGORIES, dayKey, isTaskComplete, mergeCategoryTasks, shiftDay, taskUnitCount } from "./tasks.js";
+import { CATEGORIES, dayKey, isDueOn, isTaskComplete, mergeCategoryTasks, shiftDay, taskUnitCount } from "./tasks.js";
 
 // Completion percent with one decimal, so every single step moves it (one
 // item out of 137 is 0.7%, which a whole number would hide). Floored so it
@@ -28,12 +28,13 @@ export function daysBetween(a, b) {
   return Math.round((parseDayKey(b) - parseDayKey(a)) / 86400000);
 }
 
-// Length of the run of consecutive days ending on `fromKey` where has(day).
-function runBack(fromKey, has) {
+// Length of the run of days ending on `fromKey` where has(day). Days on which
+// nothing was due don't break it, and count only when done anyway.
+function runBack(fromKey, has, due = () => true) {
   let n = 0;
   let key = fromKey;
-  while (has(key)) {
-    n++;
+  while (has(key) || !due(key)) {
+    if (has(key)) n++;
     key = shiftDay(key, -1);
   }
   return n;
@@ -41,8 +42,8 @@ function runBack(fromKey, has) {
 
 // A streak survives until the end of today: if today isn't done yet, the
 // streak is still the run that ended yesterday ("at risk" rather than lost).
-function streakFrom(today, doneToday, has) {
-  const past = runBack(shiftDay(today, -1), has);
+function streakFrom(today, doneToday, has, due) {
+  const past = runBack(shiftDay(today, -1), has, due);
   return doneToday ? past + 1 : past;
 }
 
@@ -76,6 +77,7 @@ export function buildGame(
       const complete = isTaskComplete(task, state);
 
       if (task.daily) {
+        if (!isDueOn(task, today)) continue;
         pathDaily.total++;
         if (complete) pathDaily.done++;
         todayQuest.tasks.push({ task, category });
@@ -123,7 +125,12 @@ export function buildGame(
   const habitStreaks = {};
   for (const { task } of todayQuest.tasks) {
     const done = dailyFresh && isTaskComplete(task, progress[task.id]);
-    habitStreaks[task.id] = streakFrom(today, done, (key) => !!completions[key]?.[task.id]);
+    habitStreaks[task.id] = streakFrom(
+      today,
+      done,
+      (key) => !!completions[key]?.[task.id],
+      (key) => isDueOn(task, key)
+    );
   }
 
   return {

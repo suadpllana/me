@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HUSTLE_PLANS, HUSTLE_TASK_ID as ID, PLAN_MARKER } from "./hustlePlans.js";
+import { HUSTLE_PLANS, HUSTLE_ROUNDS, HUSTLE_TASK_ID as ID } from "./hustlePlans.js";
 import { mergeDocs } from "./merge.js";
 import { addPlans, removeStep, toggleStep } from "./subtasks.js";
 
-const run = (progress, seeded = {}) => addPlans(progress, seeded, { taskId: ID, marker: PLAN_MARKER, plans: HUSTLE_PLANS });
+const PLAN_MARKER = HUSTLE_ROUNDS[0].marker;
+const run = (progress, seeded = {}, round = 0) => addPlans(progress, seeded, { taskId: ID, ...HUSTLE_ROUNDS[round] });
+const idsOf = (progress, itemId) => progress[ID].items.find((it) => it.id === itemId).steps.map((s) => s.id);
 const list = () => ({
   [ID]: {
     items: [
@@ -66,5 +68,61 @@ test("two devices adding them at once don't add double or lose ticks", () => {
     assert.equal(steps.length, HUSTLE_PLANS[1].steps.length - 1);
     assert.equal(new Set(steps.map((s) => s.id)).size, steps.length);
     assert.equal(steps.find((s) => s.id === "plan_game_1").done, true);
+  }
+});
+
+test("the second round goes between the steps it belongs to", () => {
+  const first = run(list());
+  const before = idsOf(first.progress, "g");
+  const { progress, seeded } = run(first.progress, first.seeded, 1);
+  const ids = idsOf(progress, "g");
+  assert.deepEqual(ids.filter((id) => !id.startsWith("plan2_")), before);
+  const at = ids.indexOf("plan_game_18");
+  assert.deepEqual(ids.slice(at, at + 7), ["plan_game_18", ...[1, 2, 3, 4, 5].map((n) => `plan2_game_${n}`), "plan_game_19"]);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(run(progress, seeded, 1).progress, progress);
+});
+
+test("the second round finds its place when steps were deleted", () => {
+  const first = run(list());
+  let value = first.progress[ID];
+  for (const n of [18, 17]) value = removeStep(value, "g", `plan_game_${n}`);
+  const ids = idsOf(run({ [ID]: value }, first.seeded, 1).progress, "g");
+  assert.equal(ids[ids.indexOf("plan_game_16") + 1], "plan2_game_1");
+  assert.equal(ids.length, HUSTLE_PLANS[1].steps.length - 2 + HUSTLE_ROUNDS[1].plans[1].steps.length);
+});
+
+test("both rounds: at most 100 subtasks, each with one check before the first money", () => {
+  for (const [i, plan] of HUSTLE_ROUNDS[1].plans.entries()) {
+    const names = [...HUSTLE_PLANS[i].steps, ...plan.steps.map(([, name]) => name)];
+    assert.equal(plan.id, HUSTLE_PLANS[i].id);
+    assert.ok(names.length <= 100, plan.item);
+    assert.equal(new Set(names).size, names.length, plan.item);
+    assert.equal(names.filter((name) => name.startsWith("READY TO EARN")).length, 1, plan.item);
+  }
+});
+
+test("the second round reaches a device that ticked something meanwhile", () => {
+  const first = run(list());
+  const doc = (progress, seeded) => ({ progress, seeded, customTasks: {}, hiddenTasks: {}, taskEdits: {}, completions: {}, notes: {}, pinned: {} });
+  const second = run(first.progress, first.seeded, 1);
+  const ticked = { [ID]: toggleStep(first.progress[ID], "g", "plan_game_1") };
+  const merged = mergeDocs(doc(second.progress, second.seeded), doc(ticked, first.seeded), doc(first.progress, first.seeded));
+  assert.deepEqual(idsOf(merged.progress, "g"), idsOf(second.progress, "g"));
+  assert.equal(merged.progress[ID].items[1].steps.find((s) => s.id === "plan_game_1").done, true);
+  assert.equal(merged.seeded.hustle_plans_2, true);
+});
+
+test("every step of the second round is in the planned order, also at the top", () => {
+  const items = HUSTLE_PLANS.map(({ id, item }) => ({ id, name: item, steps: [{ id: `own_${id}`, name: "Mine" }] }));
+  const first = run({ [ID]: { items, checked: {} } });
+  const { progress } = run(first.progress, first.seeded, 1);
+  for (const [i, plan] of HUSTLE_ROUNDS[1].plans.entries()) {
+    const expected = [`own_${plan.id}`];
+    for (let n = 0; n <= HUSTLE_PLANS[i].steps.length; n++) {
+      if (n > 0) expected.push(`plan_${plan.id}_${n}`);
+      plan.steps.forEach(([after], k) => after === n && expected.push(`plan2_${plan.id}_${k + 1}`));
+    }
+    assert.deepEqual(idsOf(progress, plan.id), expected);
   }
 });

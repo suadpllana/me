@@ -10,7 +10,7 @@ import {
   resetDailyProgress,
   seedDefaultItems,
 } from "../data/tasks";
-import { HUSTLE_PLANS, HUSTLE_TASK_ID, PLAN_MARKER } from "../data/hustlePlans";
+import { HUSTLE_ROUNDS, HUSTLE_TASK_ID } from "../data/hustlePlans";
 import { addPlans } from "../data/subtasks";
 import { normalizeDoc } from "../data/syncEngine";
 import { useRemoteSync } from "./useRemoteSync";
@@ -429,8 +429,10 @@ export function ProgressProvider({ children }) {
   const upToDate = !syncKey || syncStatus === "synced";
   useEffect(() => {
     if (!upToDate) return;
-    const plan = { taskId: HUSTLE_TASK_ID, marker: PLAN_MARKER, plans: HUSTLE_PLANS };
-    const result = addPlans(progress, seeded, plan);
+    let result = { progress, seeded };
+    for (const round of HUSTLE_ROUNDS) {
+      result = addPlans(result.progress, result.seeded, { taskId: HUSTLE_TASK_ID, ...round });
+    }
     if (result.seeded === seeded) return;
     setProgress(result.progress);
     setSeeded(result.seeded);

@@ -119,7 +119,9 @@ export function addLines(value, text) {
 // the same on every device, so two of them doing this at once don't add double.
 // Returns the same objects when there is nothing to do, e.g. in a list without
 // any of these items.
-export function addPlans(progress, seeded, { taskId, marker, plans }) {
+//   plan.steps — names, added at the end, or [n, name] to add behind step n of
+//                the first round (see data/hustlePlans.js)
+export function addPlans(progress, seeded, { taskId, marker, prefix, plans }) {
   const value = progress[taskId];
   if (seeded[marker] || !Array.isArray(value?.items)) return { progress, seeded };
   const plain = (name) => name.trim().toLowerCase();
@@ -131,12 +133,34 @@ export function addPlans(progress, seeded, { taskId, marker, plans }) {
     if (!item) continue;
     found = true;
     if (value.checked?.[item.id]) continue;
-    const known = new Set(itemSteps(item).map((s) => plain(s.name)));
-    const steps = plan.steps
-      .map((name, i) => ({ id: `plan_${plan.id}_${i + 1}`, name }))
-      .filter((s) => !known.has(plain(s.name)) && !value.removed?.[s.id]);
-    items = items.map((it) => (it === item ? { ...it, steps: [...itemSteps(it), ...steps] } : it));
+    const steps = [...itemSteps(item)];
+    const known = new Set(steps.map((s) => plain(s.name)));
+    const taken = new Set(steps.map((s) => s.id));
+    // from the last one to the first, so those behind the same step keep their order
+    for (const [i, entry] of [...plan.steps.entries()].reverse()) {
+      const [after, name] = Array.isArray(entry) ? entry : [null, entry];
+      const id = `${prefix}_${plan.id}_${i + 1}`;
+      if (known.has(plain(name)) || taken.has(id) || value.removed?.[id]) continue;
+      const at = after == null ? itemSteps(item).length : placeAfter(steps, plan.id, prefix, after);
+      steps.splice(at, 0, { id, name });
+    }
+    items = items.map((it) => (it === item ? { ...it, steps } : it));
   }
   if (!found) return { progress, seeded };
   return { progress: { ...progress, [taskId]: { ...value, items } }, seeded: { ...seeded, [marker]: true } };
+}
+
+// Where to insert behind step `n`: when that one was deleted, behind the closest
+// one before it that is left. With none left, before every planned step.
+function placeAfter(steps, planId, prefix, n) {
+  const first = `plan_${planId}_`;
+  let at = -1;
+  let closest = 0;
+  steps.forEach(({ id }, i) => {
+    const number = id.startsWith(first) ? Number(id.slice(first.length)) : 0;
+    if (number > closest && number <= n) [at, closest] = [i, number];
+  });
+  if (at >= 0) return at + 1;
+  const planned = steps.findIndex(({ id }) => id.startsWith(first) || id.startsWith(`${prefix}_${planId}_`));
+  return planned < 0 ? steps.length : planned;
 }

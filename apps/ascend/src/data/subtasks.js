@@ -112,3 +112,31 @@ export function addLines(value, text) {
   }
   return { ...value, items: [...(value?.items ?? []), ...items], checked: value?.checked ?? {} };
 }
+
+// Fill items with the subtasks planned for them, once: `marker` in the synced
+// `seeded` map says it was done, so what you delete later stays deleted. Your
+// own subtasks, ticks and notes stay; finished items are left alone. The ids are
+// the same on every device, so two of them doing this at once don't add double.
+// Returns the same objects when there is nothing to do, e.g. in a list without
+// any of these items.
+export function addPlans(progress, seeded, { taskId, marker, plans }) {
+  const value = progress[taskId];
+  if (seeded[marker] || !Array.isArray(value?.items)) return { progress, seeded };
+  const plain = (name) => name.trim().toLowerCase();
+  let found = false;
+  let items = value.items;
+  for (const plan of plans) {
+    const title = plain(plan.item);
+    const item = items.find((it) => plain(it.name) === title || plain(it.name).startsWith(`${title}:`));
+    if (!item) continue;
+    found = true;
+    if (value.checked?.[item.id]) continue;
+    const known = new Set(itemSteps(item).map((s) => plain(s.name)));
+    const steps = plan.steps
+      .map((name, i) => ({ id: `plan_${plan.id}_${i + 1}`, name }))
+      .filter((s) => !known.has(plain(s.name)) && !value.removed?.[s.id]);
+    items = items.map((it) => (it === item ? { ...it, steps: [...itemSteps(it), ...steps] } : it));
+  }
+  if (!found) return { progress, seeded };
+  return { progress: { ...progress, [taskId]: { ...value, items } }, seeded: { ...seeded, [marker]: true } };
+}

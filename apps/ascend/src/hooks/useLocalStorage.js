@@ -10,6 +10,8 @@ import {
   resetDailyProgress,
   seedDefaultItems,
 } from "../data/tasks";
+import { HUSTLE_PLANS, HUSTLE_TASK_ID, PLAN_MARKER } from "../data/hustlePlans";
+import { addPlans } from "../data/subtasks";
 import { normalizeDoc } from "../data/syncEngine";
 import { useRemoteSync } from "./useRemoteSync";
 
@@ -421,6 +423,18 @@ export function ProgressProvider({ children }) {
     saveRecord: setSyncBase,
     adoptStored,
   });
+
+  // Add the planned subtasks to the side hustles, once. With sync on, wait for
+  // the first sync, so they go into the current list and not into an old copy.
+  const upToDate = !syncKey || syncStatus === "synced";
+  useEffect(() => {
+    if (!upToDate) return;
+    const plan = { taskId: HUSTLE_TASK_ID, marker: PLAN_MARKER, plans: HUSTLE_PLANS };
+    const result = addPlans(progress, seeded, plan);
+    if (result.seeded === seeded) return;
+    setProgress(result.progress);
+    setSeeded(result.seeded);
+  }, [upToDate, progress, seeded, setProgress, setSeeded]);
 
   const togglePin = useCallback(
     (taskId) => {

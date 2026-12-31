@@ -337,6 +337,9 @@ function SegmentBar({ count, goal, label }) {
   );
 }
 
+// More subtasks than this start folded.
+const LONG_STEPS = 12;
+
 // Expanded checklist: tick, rename, pin or remove items, or split them into
 // subtasks; add new ones.
 function ChecklistBody({ task, value, accent }) {
@@ -349,7 +352,8 @@ function ChecklistBody({ task, value, accent }) {
   const [draft, setDraft] = useState("");
   const [noteItem, setNoteItem] = useState(null); // item whose note is open
   const [editingId, setEditingId] = useState(null);
-  // items whose subtasks were opened / folded by hand (shown by default)
+  // items whose subtasks were opened / folded by hand (short lists are shown
+  // by default, long ones start folded)
   const [stepsOpen, setStepsOpen] = useState({});
 
   const items = value?.items ?? [];
@@ -407,7 +411,8 @@ function ChecklistBody({ task, value, accent }) {
           const itemDone = !!checked[it.id];
           const key = itemPinKey(task.id, it.id);
           const itemNote = notes[key] ?? "";
-          const stepsShown = stepsOpen[it.id] ?? itemSteps(it).length > 0;
+          const stepCount = itemSteps(it).length;
+          const stepsShown = stepsOpen[it.id] ?? (stepCount > 0 && stepCount <= LONG_STEPS);
 
           if (editingId === it.id) {
             return (

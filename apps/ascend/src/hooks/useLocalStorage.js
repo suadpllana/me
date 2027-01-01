@@ -11,6 +11,7 @@ import {
   seedDefaultItems,
 } from "../data/tasks";
 import { HUSTLE_ROUNDS, HUSTLE_TASK_ID } from "../data/hustlePlans";
+import { finishedPicks, pickKey, readPicks } from "../data/plan";
 import { addPlans } from "../data/subtasks";
 import { normalizeDoc } from "../data/syncEngine";
 import { useRemoteSync } from "./useRemoteSync";
@@ -111,10 +112,12 @@ export function ProgressProvider({ children }) {
   const progressRef = useRef(progress);
   const prevProgressRef = useRef(progress); // what the completion logger saw last
   const seededRef = useRef(seeded);
+  const notesRef = useRef(notes);
   useEffect(() => {
     taskDefsRef.current = { customTasks, hiddenTasks, taskEdits };
     progressRef.current = progress;
     seededRef.current = seeded;
+    notesRef.current = notes;
   });
 
   // Another tab changed the data: take it over, or this tab's next edit would
@@ -217,6 +220,13 @@ export function ProgressProvider({ children }) {
 
     const tasks = mergeAllTasks(taskDefsRef.current);
     const today = dayKey();
+
+    // A goal left over from an earlier month belongs to the month it's done in.
+    const moved = Object.entries(finishedPicks(tasks, prev, progress, readPicks(notesRef.current), today));
+    if (moved.length > 0) {
+      setNotes((all) => ({ ...all, ...Object.fromEntries(moved.map(([key, month]) => [pickKey(key), month])) }));
+    }
+
     const turnedOn = [];
     const turnedOff = [];
 
@@ -250,7 +260,7 @@ export function ProgressProvider({ children }) {
       else next[today] = day;
       return next;
     });
-  }, [progress, setCompletions]);
+  }, [progress, setCompletions, setNotes]);
 
   const setTask = useCallback(
     (taskId, next) => {

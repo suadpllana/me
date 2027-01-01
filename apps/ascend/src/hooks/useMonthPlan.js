@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { buildPlan, collectUnits, pickKey, planMonths, readPicks } from "../data/plan";
+import { buildPlan, clearablePicks, collectUnits, pickKey, planMonths, readPicks } from "../data/plan";
 import { useGame } from "./game-context";
 import { useNotes, useProgress } from "./useLocalStorage";
 
 // The monthly plan (see data/plan.js). Months hold only the goals you put in
 // them ("picks", synced through the notes map); everything else is unassigned
-// until you add it to a month.
+// until you add it to a month. `past`: the months that are over, as history.
 export function useMonthPlan() {
   const { paths, today } = useGame();
   const [progress] = useProgress();
@@ -31,14 +31,14 @@ export function useMonthPlan() {
     },
     [setNote]
   );
-  const clearPicks = useCallback(() => pick(Object.keys(picks), ""), [pick, picks]);
+  const { past, months: built, unassigned } = useMemo(() => buildPlan(units, months, picks), [units, months, picks]);
+  const clearPicks = useCallback(() => pick(clearablePicks(picks, past), ""), [pick, picks, past]);
 
-  const { months: built, unassigned } = useMemo(() => buildPlan(units, months, picks), [units, months, picks]);
   const totals = useMemo(() => {
     const open = units.filter((u) => !u.done).length;
     const planned = built.reduce((n, m) => n + m.total, 0);
     return { open, unassigned: unassigned.length, planned, assigned: open - unassigned.length };
   }, [units, built, unassigned]);
 
-  return { months: built, unassigned, totals, pick, clearPicks };
+  return { past, months: built, unassigned, totals, pick, clearPicks };
 }

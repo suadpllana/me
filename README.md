@@ -49,7 +49,8 @@ Changes made to the copied apps:
   pages list one-time quests. Plus monthly goals for the months left before
   1 July 2027: every month starts empty and you fill it with **Edit plan →
   Add goals**, which only lists goals that are in no month yet. A goal stays in
-  its month until you remove it. Placements are synced (stored in the notes map
+  its month until you remove it. A month that is over stays as history with the
+  goals finished in it; open ones carry into the current month. Placements are synced (stored in the notes map
   under `__month::` keys; logic in `apps/ascend/src/data/plan.js`).
 
 ## Writing opinions

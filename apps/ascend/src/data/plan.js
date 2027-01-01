@@ -11,6 +11,8 @@
 // still open is carried into the current month; one picked past the last month
 // sits in the last month. When you fill an empty checklist spot you had placed
 // with a real item, that item takes the spot's month.
+//
+// Months that are over stay as history: each keeps the goals you finished in it.
 import { DEADLINE_DATE, checklistGoal, dayKey, isTaskComplete } from "./tasks.js";
 
 // Picks live in the synced notes map under "__month::<unitKey>" → "YYYY-MM"
@@ -99,9 +101,10 @@ export function collectUnits(paths, progress) {
 // Lay the live units onto the months using your picks only. An open goal
 // picked for a month that has passed is carried into this month; one picked
 // past the last month goes in the last. A done goal stays in the month you
-// put it in (so you see what you got done there); done goals you never placed
-// are left out.
-// Returns { months, unassigned }: each month with its units (each tagged with
+// put it in (so you see what you got done there), also when that month is over;
+// done goals you never placed are left out.
+// Returns { past, months, unassigned }: the months that are over (oldest first)
+// with their done units and `moved`, how many open goals left them; each month with its units (each tagged with
 // `month`, `picked`, `order` (its place in path / task / item order) and, when
 // carried, `carriedFrom`), and the open units that are in no month.
 export function buildPlan(units, months, picks = {}) {
@@ -112,7 +115,7 @@ export function buildPlan(units, months, picks = {}) {
   const order = new Map(units.map((u, i) => [u.key, i]));
 
   // An empty checklist spot you placed that has since been filled with a real
-  // item hands its month to that item (the newest open items of the list).
+  // item hands its month to that item (the newest items of the list, done or not).
   const spotPicks = {};
   for (const [key, month] of Object.entries(picks)) {
     if (!key.includes("::#") || liveKeys.has(key)) continue;
@@ -120,13 +123,14 @@ export function buildPlan(units, months, picks = {}) {
   }
   const inherited = {}; // item key → { key: spot key, month }
   for (const [taskId, list] of Object.entries(spotPicks)) {
-    const open = units.filter((u) => u.kind === "item" && u.task.id === taskId && !u.done && !picks[u.key]);
+    const items = units.filter((u) => u.kind === "item" && u.task.id === taskId && !picks[u.key]);
     list.sort((a, b) => a.month.localeCompare(b.month));
-    open.slice(-list.length).forEach((u, i) => {
+    items.slice(-list.length).forEach((u, i) => {
       inherited[u.key] = list[i];
     });
   }
 
+  const over = {}; // month that has passed → its entry
   const unassigned = [];
   for (const u of units) {
     const spot = picks[u.key] ? null : inherited[u.key];
@@ -138,7 +142,13 @@ export function buildPlan(units, months, picks = {}) {
     }
     const tag = spot ? { picked: true, spotKey: spot.key } : { picked: true };
     if (pick < first) {
-      if (!u.done) byKey[first].units.push({ ...tagged, ...tag, month: first, carriedFrom: pick });
+      const entry = (over[pick] ??= { key: pick, days: 0, current: false, past: true, moved: 0, units: [] });
+      if (u.done) {
+        entry.units.push({ ...tagged, ...tag, month: pick });
+      } else {
+        entry.moved++;
+        byKey[first].units.push({ ...tagged, ...tag, month: first, carriedFrom: pick });
+      }
       continue;
     }
     const month = byKey[pick] ? pick : last;
@@ -146,13 +156,38 @@ export function buildPlan(units, months, picks = {}) {
   }
 
   // Keep each month in path / task / item order.
-  const built = months.map((m) => {
-    const entry = byKey[m.key];
+  const count = (entry) => {
     entry.units.sort((a, b) => a.order - b.order);
     const done = entry.units.filter((u) => u.done).length;
     return { ...entry, done, total: entry.units.length, open: entry.units.length - done };
-  });
-  return { months: built, unassigned };
+  };
+  const past = Object.values(over)
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .map(count);
+  return { past, months: months.map((m) => count(byKey[m.key])), unassigned };
+}
+
+// A goal carried over from a month that has passed counts for the month you
+// finish it in. Returns the picks to save for the goals that were open in
+// `before` and are done in `after`: { [unitKey]: month }, "" = no month.
+export function finishedPicks(tasks, before, after, picks, today = dayKey()) {
+  const now = today.slice(0, 7);
+  if (!Object.values(picks).some((month) => month < now)) return {};
+  const paths = [{ category: { tasks } }];
+  const done = new Set(collectUnits(paths, after).filter((u) => u.done).map((u) => u.key));
+  const moved = {};
+  for (const u of buildPlan(collectUnits(paths, before), planMonths(today), picks).months[0].units) {
+    if (!u.carriedFrom || !done.has(u.key)) continue;
+    moved[u.key] = now;
+    if (u.spotKey) moved[u.spotKey] = "";
+  }
+  return moved;
+}
+
+// The picks "Empty this month and later" takes out: all but those of finished months.
+export function clearablePicks(picks, past) {
+  const kept = new Set(past.flatMap((m) => m.units.flatMap((u) => [u.key, u.spotKey])));
+  return Object.keys(picks).filter((key) => !kept.has(key));
 }
 
 // Group a month's units by path, then by task, for display. Slots of the same

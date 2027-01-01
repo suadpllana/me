@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarRange, Check, ChevronDown, Copy, Inbox, Info, Minus, Pencil, Pin, Plus, RotateCcw, Search, Undo2, X } from "lucide-react";
 import { useMonthPlan } from "../../hooks/useMonthPlan";
@@ -110,13 +110,15 @@ function PickTag({ unit }) {
 }
 
 // One goal: a single quest or one checklist item. Ticking it here is the same
-// as ticking it on its path page. While editing, it can be taken out.
-function GoalRow({ unit, editing, onRemove }) {
+// as ticking it on its path page. While editing, it can be taken out. In a
+// month that is over (`readOnly`) it only shows what you did.
+function GoalRow({ unit, editing, readOnly, onRemove }) {
   const [progress] = useProgress();
   const { update } = useQuestActions();
   const ref = useRef(null);
   const { task, item, path, done } = unit;
   const name = unit.kind === "item" ? item.name : task.name;
+  const Row = readOnly ? "div" : "button";
 
   const toggle = () => {
     const opts = { anchor: ref.current, accent: path.accent };
@@ -130,11 +132,8 @@ function GoalRow({ unit, editing, onRemove }) {
 
   return (
     <li className="flex items-start gap-1.5">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={done}
-        onClick={toggle}
+      <Row
+        {...(readOnly ? {} : { type: "button", role: "checkbox", "aria-checked": done, onClick: toggle })}
         className={`min-w-0 flex-1 flex items-start gap-3 px-3 py-2.5 rounded-xl text-left border-2 transition-colors ${
           done ? "border-transparent bg-(--accent)/12" : "border-transparent hover:border-edge hover:bg-panel-hi"
         }`}
@@ -157,7 +156,7 @@ function GoalRow({ unit, editing, onRemove }) {
             </span>
           )}
         </span>
-      </button>
+      </Row>
       <span className="pt-1.5">
         <CopyButton text={name} />
       </span>
@@ -467,12 +466,17 @@ function AddGoalsModal({ month, unassigned, onAdd, onClose }) {
   );
 }
 
-function MonthCard({ month, open, onToggle, editing, onRemove, onAdd }) {
+// "12 goals done · 3 unfinished, moved to January"
+const pastSummary = ({ done, moved }, now) =>
+  [`${done} goal${done === 1 ? "" : "s"} done`, moved > 0 && `${moved} unfinished, moved to ${long(now)}`].filter(Boolean).join(" · ");
+
+function MonthCard({ month, now, open, onToggle, editing: editingPlan, onRemove, onAdd }) {
+  const editing = editingPlan && !month.past;
   const groups = groupMonth(month.units);
   const left = month.open;
   const pct = month.total ? month.done / month.total : 0;
   const title = monthLabel(month.key);
-  const accent = month.current ? "#ffbe0b" : "#5b6cff";
+  const accent = month.past ? "#2ec27e" : month.current ? "#ffbe0b" : "#5b6cff";
   // Categories opened by hand (path id → true); all are folded by default.
   const [openPaths, setOpenPaths] = useState({});
 
@@ -500,7 +504,9 @@ function MonthCard({ month, open, onToggle, editing, onRemove, onAdd }) {
             )}
           </span>
           <span className="block mt-0.5 text-sm text-ink-3">
-            {month.total === 0
+            {month.past
+              ? pastSummary(month, now)
+              : month.total === 0
               ? "Nothing planned yet"
               : left === 0
                 ? `All ${month.total} goals done!`
@@ -529,8 +535,9 @@ function MonthCard({ month, open, onToggle, editing, onRemove, onAdd }) {
           )}
           {groups.length === 0 ? (
             <p className="rounded-2xl border-2 border-dashed border-ink-3/50 p-4 text-sm text-ink-3 text-center">
-              Nothing planned for {long(month.key)} yet.{" "}
-              {!editing && "Tap Edit plan to add goals."}
+              {month.past
+                ? `No finished goals in ${long(month.key)}.`
+                : `Nothing planned for ${long(month.key)} yet.${editing ? "" : " Tap Edit plan to add goals."}`}
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 items-start">
@@ -572,7 +579,7 @@ function MonthCard({ month, open, onToggle, editing, onRemove, onAdd }) {
                           r.kind === "slot" ? (
                             <SlotRow key={r.key} row={r} editing={editing} onRemove={onRemove} />
                           ) : (
-                            <GoalRow key={r.key} unit={r} editing={editing} onRemove={onRemove} />
+                            <GoalRow key={r.key} unit={r} editing={editing} readOnly={month.past} onRemove={onRemove} />
                           )
                         )}
                       </ul>
@@ -592,13 +599,20 @@ function MonthCard({ month, open, onToggle, editing, onRemove, onAdd }) {
 // choose what goes in it (Edit plan → Add goals), and a goal stays there until
 // you take it out. Goals in no month are "unassigned" (see data/plan.js).
 export default function MonthlyGoals() {
-  const { months, unassigned, totals, pick, clearPicks } = useMonthPlan();
+  const { past, months, unassigned, totals, pick, clearPicks } = useMonthPlan();
+  const all = [...past, ...months];
   const toast = useToast();
   const [openKey, setOpenKey] = useState(() => months[0]?.key);
   const [showHow, setShowHow] = useState(false);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(null); // month key
   const [confirmClear, setConfirmClear] = useState(false);
+  // Start the row of months at the one before this month.
+  const currentChip = useRef(null);
+  useEffect(() => {
+    const chip = currentChip.current;
+    if (chip) chip.parentElement.scrollLeft = (chip.previousElementSibling ?? chip).offsetLeft;
+  }, []);
   const totalDays = months.reduce((n, m) => n + m.days, 0);
   const free = totals.unassigned;
 
@@ -679,16 +693,17 @@ export default function MonthlyGoals() {
                 className="mt-2.5 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-panel text-ink font-display text-sm font-bold toon-btn"
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" />
-                Empty every month
+                Empty this month and later
               </button>
             )}
           </div>
         )}
 
-        <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-1.5 pr-1">
-          {months.map((m) => (
+        <div className="relative mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-1.5 pr-1">
+          {all.map((m) => (
             <button
               key={m.key}
+              ref={m.current ? currentChip : undefined}
               type="button"
               onClick={() => {
                 setOpenKey(m.key);
@@ -730,7 +745,10 @@ export default function MonthlyGoals() {
               A goal can be in one month at a time. Once it's in a month it disappears from Add goals everywhere; take it
               out of its month to make it unassigned again.
             </li>
-            <li>A goal still open when its month ends carries into the current month.</li>
+            <li>
+              When a month ends, it stays here with every goal you finished in it. Goals still open carry into the
+              current month.
+            </li>
             <li>
               To finish all {totals.open} open goals by {DEADLINE} you need about {fmt(perWeek(totals.open, totalDays))} a
               week over the {totalDays} days left.
@@ -739,10 +757,11 @@ export default function MonthlyGoals() {
         )}
       </Panel>
 
-      {months.map((m) => (
+      {all.map((m) => (
         <div key={m.key} id={`month-${m.key}`} className="scroll-mt-20 lg:scroll-mt-8">
           <MonthCard
             month={m}
+            now={months[0].key}
             open={openKey === m.key}
             onToggle={() => setOpenKey((k) => (k === m.key ? null : m.key))}
             editing={editing}
@@ -773,14 +792,14 @@ export default function MonthlyGoals() {
 
       <ConfirmModal
         open={confirmClear}
-        title="Empty every month?"
+        title="Empty this month and later?"
         confirmLabel="Empty months"
-        message={`All ${totals.planned} goal${totals.planned === 1 ? "" : "s"} in your months become unassigned again.`}
+        message={`All ${totals.planned} goal${totals.planned === 1 ? "" : "s"} in this month and later become unassigned again. Past months stay as they are.`}
         onCancel={() => setConfirmClear(false)}
         onConfirm={() => {
           setConfirmClear(false);
           clearPicks();
-          toast({ message: "Every month is empty again", icon: RotateCcw, accent: "#9b5cff" });
+          toast({ message: "This month and later are empty again", icon: RotateCcw, accent: "#9b5cff" });
         }}
       />
     </section>

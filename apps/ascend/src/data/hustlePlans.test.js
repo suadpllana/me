@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { HUSTLE_PLANS, HUSTLE_ROUNDS, HUSTLE_TASK_ID as ID } from "./hustlePlans.js";
 import { mergeDocs } from "./merge.js";
-import { addPlans, removeStep, renameStep, toggleStep } from "./subtasks.js";
+import { addPlans, removeItem, removeStep, renameStep, toggleStep } from "./subtasks.js";
 
 const PLAN_MARKER = HUSTLE_ROUNDS[0].marker;
 const run = (progress, seeded = {}, round = 0) => addPlans(progress, seeded, { taskId: ID, ...HUSTLE_ROUNDS[round] });
@@ -169,4 +169,49 @@ test("the old game doesn't come back from a device that still had it", () => {
     }
   }
   assert.deepEqual(game(all(list()).progress), game(three.progress)); // a new device gets the same
+});
+
+test("Broke Teacher is added once, behind your other projects", () => {
+  const plan = HUSTLE_ROUNDS[3].plans[0];
+  assert.ok(plan.steps.length >= 30 && plan.steps.length <= 100);
+  assert.equal(new Set(plan.steps).size, plan.steps.length);
+  assert.equal(plan.steps.filter((name) => name.startsWith("READY TO EARN")).length, 1);
+  const before = all(list());
+  const { progress, seeded } = run(before.progress, before.seeded, 3);
+  const items = progress[ID].items;
+  assert.deepEqual(items.map((it) => it.name), ["Application", "Game", "Social Media: Reddit: r/slavelabour, r/forhire", "Broke Teacher", "Gamer things"]);
+  assert.deepEqual(items[3].steps.map((s) => s.name), plan.steps);
+  assert.deepEqual(items.filter((_, i) => i !== 3), before.progress[ID].items);
+  // deleted, it stays deleted
+  const gone = { [ID]: removeItem(progress[ID], "plan4_teacher") };
+  assert.equal(run(gone, seeded, 3).progress, gone);
+  assert.equal(run(gone, {}, 3).progress, gone);
+  // one you made yourself is filled and not doubled
+  const mine = list();
+  mine[ID].items.push({ id: "t", name: "broke teacher" });
+  const filled = run(mine, {}, 3).progress[ID].items;
+  assert.equal(filled.length, 5);
+  assert.equal(filled[4].steps.length, plan.steps.length);
+  // a list without any of the projects stays as it is
+  const other = { [ID]: { items: [{ id: "z", name: "Reddit" }], checked: {} } };
+  assert.equal(run(other, {}, 3).progress, other);
+});
+
+test("two devices adding Broke Teacher at once have it once", () => {
+  const doc = (progress, seeded) => ({ progress, seeded, customTasks: {}, hiddenTasks: {}, taskEdits: {}, completions: {}, notes: {}, pinned: {} });
+  const base = all(list());
+  const one = run(base.progress, base.seeded, 3);
+  const ticked = { [ID]: toggleStep(one.progress[ID], "plan4_teacher", "plan4_teacher_1") };
+  const old = { [ID]: toggleStep(base.progress[ID], "a", "plan_app_1") };
+  for (const [r, l] of [
+    [doc(ticked, one.seeded), doc(one.progress, one.seeded)],
+    [doc(one.progress, one.seeded), doc(ticked, one.seeded)],
+    [doc(ticked, one.seeded), doc(old, base.seeded)],
+    [doc(old, base.seeded), doc(ticked, one.seeded)],
+  ]) {
+    const found = mergeDocs(r, l, doc(base.progress, base.seeded)).progress[ID].items.filter((it) => it.name === "Broke Teacher");
+    assert.equal(found.length, 1);
+    assert.equal(found[0].steps.length, HUSTLE_ROUNDS[3].plans[0].steps.length);
+    assert.equal(found[0].steps[0].done, true);
+  }
 });

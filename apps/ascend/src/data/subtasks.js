@@ -121,6 +121,8 @@ export function addLines(value, text) {
 // any of these items.
 //   plan.steps — names, added at the end, or [n, name] to add behind step n of
 //                the first round (see data/hustlePlans.js)
+//   plan.addTo — add the item itself when it's missing, behind the last one
+//                with any of these names
 //   replaces   — { [id]: name } of planned subtasks these take the place of;
 //                one that you ticked or renamed stays
 export function addPlans(progress, seeded, { taskId, marker, prefix, plans, replaces = {} }) {
@@ -131,8 +133,15 @@ export function addPlans(progress, seeded, { taskId, marker, prefix, plans, repl
   let items = value.items;
   let removed = value.removed;
   for (const plan of plans) {
-    const title = plain(plan.item);
-    const item = items.find((it) => plain(it.name) === title || plain(it.name).startsWith(`${title}:`));
+    const named = (title) => (it) => plain(it.name) === plain(title) || plain(it.name).startsWith(`${plain(title)}:`);
+    let item = items.find(named(plan.item));
+    if (!item && plan.addTo) {
+      const last = items.findLastIndex((it) => plan.addTo.some((title) => named(title)(it)));
+      const id = `${prefix}_${plan.id}`;
+      if (last < 0 || value.removed?.[id]) continue;
+      item = { id, name: plan.item };
+      items = [...items.slice(0, last + 1), item, ...items.slice(last + 1)];
+    }
     if (!item) continue;
     found = true;
     if (value.checked?.[item.id]) continue;

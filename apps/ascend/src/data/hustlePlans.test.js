@@ -215,3 +215,20 @@ test("two devices adding Broke Teacher at once have it once", () => {
     assert.equal(found[0].steps[0].done, true);
   }
 });
+
+test("Long Live the Cook is added once, behind Broke Teacher", () => {
+  const plan = HUSTLE_ROUNDS[4].plans[0];
+  assert.ok(plan.steps.length >= 30 && plan.steps.length <= 100);
+  assert.equal(new Set(plan.steps).size, plan.steps.length);
+  assert.equal(plan.steps.filter((name) => name.startsWith("READY TO EARN")).length, 1);
+  const first = all(list());
+  const before = run(first.progress, first.seeded, 3);
+  const { progress, seeded } = run(before.progress, before.seeded, 4);
+  const items = progress[ID].items;
+  assert.deepEqual(items.slice(3).map((it) => it.name), ["Broke Teacher", "Long Live the Cook", "Gamer things"]);
+  assert.deepEqual(items[4].steps.map((s) => s.name), plan.steps);
+  assert.deepEqual(items.filter((_, i) => i !== 4), before.progress[ID].items);
+  const gone = { [ID]: removeItem(progress[ID], "plan5_cook") };
+  assert.equal(run(gone, seeded, 4).progress, gone);
+  assert.equal(run(gone, {}, 4).progress, gone);
+});

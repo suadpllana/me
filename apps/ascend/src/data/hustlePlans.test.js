@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { HUSTLE_PLANS, HUSTLE_ROUNDS, HUSTLE_TASK_ID as ID } from "./hustlePlans.js";
 import { mergeDocs } from "./merge.js";
-import { addPlans, removeStep, toggleStep } from "./subtasks.js";
+import { addPlans, removeStep, renameStep, toggleStep } from "./subtasks.js";
 
 const PLAN_MARKER = HUSTLE_ROUNDS[0].marker;
 const run = (progress, seeded = {}, round = 0) => addPlans(progress, seeded, { taskId: ID, ...HUSTLE_ROUNDS[round] });
@@ -125,4 +125,48 @@ test("every step of the second round is in the planned order, also at the top", 
     }
     assert.deepEqual(idsOf(progress, plan.id), expected);
   }
+});
+
+const all = (progress, seeded = {}) => [0, 1, 2].reduce((r, round) => run(r.progress, r.seeded, round), { progress, seeded });
+const game = (progress) => progress[ID].items.find((it) => it.id === "g").steps;
+const planned = HUSTLE_ROUNDS[2].plans[0].steps;
+
+test("the new game takes the place of the old one", () => {
+  assert.ok(planned.length >= 30 && planned.length <= 98);
+  assert.equal(new Set(planned).size, planned.length);
+  assert.equal(planned.filter((name) => name.startsWith("READY TO EARN")).length, 1);
+  const start = list();
+  start[ID].items[1].steps = [{ id: "mine", name: "My own step" }];
+  const two = [0, 1].reduce((r, round) => run(r.progress, r.seeded, round), { progress: start, seeded: {} });
+  const { progress, seeded } = run(two.progress, two.seeded, 2);
+  assert.deepEqual(game(progress).map((s) => s.name), ["My own step", ...planned]);
+  assert.deepEqual(progress[ID].items[0], two.progress[ID].items[0]); // other projects as they were
+  assert.equal(run(progress, seeded, 2).progress, progress);
+});
+
+test("what you ticked or renamed in the old game stays", () => {
+  const two = [0, 1].reduce((r, round) => run(r.progress, r.seeded, round), { progress: list(), seeded: {} });
+  let value = toggleStep(two.progress[ID], "g", "plan_game_2");
+  value = renameStep(value, "g", "plan2_game_1", "My words");
+  const steps = game(run({ [ID]: value }, two.seeded, 2).progress);
+  assert.deepEqual(steps.slice(0, 2).map((s) => s.id), ["plan_game_2", "plan2_game_1"]);
+  assert.equal(steps.length, 2 + planned.length);
+});
+
+test("the old game doesn't come back from a device that still had it", () => {
+  const doc = (progress, seeded) => ({ progress, seeded, customTasks: {}, hiddenTasks: {}, taskEdits: {}, completions: {}, notes: {}, pinned: {} });
+  const two = [0, 1].reduce((r, round) => run(r.progress, r.seeded, round), { progress: list(), seeded: {} });
+  const three = run(two.progress, two.seeded, 2);
+  const other = { [ID]: toggleStep(two.progress[ID], "a", "plan_app_1") };
+  for (const known of [doc(two.progress, two.seeded), undefined]) {
+    for (const [r, l] of [
+      [doc(three.progress, three.seeded), doc(other, two.seeded)],
+      [doc(other, two.seeded), doc(three.progress, three.seeded)],
+      [doc(three.progress, three.seeded), doc(three.progress, three.seeded)],
+    ]) {
+      const merged = mergeDocs(r, l, known);
+      assert.deepEqual(game(merged.progress).map((s) => s.id), game(three.progress).map((s) => s.id));
+    }
+  }
+  assert.deepEqual(game(all(list()).progress), game(three.progress)); // a new device gets the same
 });

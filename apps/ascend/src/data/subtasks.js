@@ -121,19 +121,25 @@ export function addLines(value, text) {
 // any of these items.
 //   plan.steps — names, added at the end, or [n, name] to add behind step n of
 //                the first round (see data/hustlePlans.js)
-export function addPlans(progress, seeded, { taskId, marker, prefix, plans }) {
+//   replaces   — { [id]: name } of planned subtasks these take the place of;
+//                one that you ticked or renamed stays
+export function addPlans(progress, seeded, { taskId, marker, prefix, plans, replaces = {} }) {
   const value = progress[taskId];
   if (seeded[marker] || !Array.isArray(value?.items)) return { progress, seeded };
   const plain = (name) => name.trim().toLowerCase();
   let found = false;
   let items = value.items;
+  let removed = value.removed;
   for (const plan of plans) {
     const title = plain(plan.item);
     const item = items.find((it) => plain(it.name) === title || plain(it.name).startsWith(`${title}:`));
     if (!item) continue;
     found = true;
     if (value.checked?.[item.id]) continue;
-    const steps = [...itemSteps(item)];
+    const old = itemSteps(item).filter((s) => !s.done && replaces[s.id] === s.name);
+    const steps = itemSteps(item).filter((s) => !old.includes(s));
+    const end = steps.length;
+    if (old.length > 0) removed = { ...removed, ...Object.fromEntries(old.map((s) => [s.id, true])) };
     const known = new Set(steps.map((s) => plain(s.name)));
     const taken = new Set(steps.map((s) => s.id));
     // from the last one to the first, so those behind the same step keep their order
@@ -141,13 +147,14 @@ export function addPlans(progress, seeded, { taskId, marker, prefix, plans }) {
       const [after, name] = Array.isArray(entry) ? entry : [null, entry];
       const id = `${prefix}_${plan.id}_${i + 1}`;
       if (known.has(plain(name)) || taken.has(id) || value.removed?.[id]) continue;
-      const at = after == null ? itemSteps(item).length : placeAfter(steps, plan.id, prefix, after);
+      const at = after == null ? end : placeAfter(steps, plan.id, prefix, after);
       steps.splice(at, 0, { id, name });
     }
     items = items.map((it) => (it === item ? { ...it, steps } : it));
   }
   if (!found) return { progress, seeded };
-  return { progress: { ...progress, [taskId]: { ...value, items } }, seeded: { ...seeded, [marker]: true } };
+  const next = { ...value, items, ...(removed ? { removed } : {}) };
+  return { progress: { ...progress, [taskId]: next }, seeded: { ...seeded, [marker]: true } };
 }
 
 // Where to insert behind step `n`: when that one was deleted, behind the closest
